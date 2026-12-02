@@ -78,4 +78,25 @@ describe("runUpdateFlow", () => {
     expect(s.log.skip).toBe(1);
     expect(s.log.reload).toBe(1);
   });
+  it("controllerchange during the overlay grace does not reload early", () => {
+    const s = setup();
+    s.advance(OVERLAY_DELAY_MS - 100);
+    s.fireControllerChange();
+    expect(s.log.reload).toBe(0);
+    s.advance(100 + FALLBACK_RELOAD_MS);
+    expect(s.log.reload).toBe(1);
+  });
+  it("double defer chains (fallback + controllerchange) do not shorten the max defer", () => {
+    const s = setup();
+    s.advance(OVERLAY_DELAY_MS);
+    s.setBusy(true);
+    s.advance(FALLBACK_RELOAD_MS); // fallback attemptReload -> defers
+    s.fireControllerChange(); // second caller while chain pending
+    s.fireControllerChange();
+    // 60s 上限までは reload されない（二重加算なら 30s 付近で進んでしまう）
+    s.advance(50_000);
+    expect(s.log.reload).toBe(0);
+    s.advance(15_000);
+    expect(s.log.reload).toBe(1);
+  });
 });
