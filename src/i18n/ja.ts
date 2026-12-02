@@ -133,6 +133,7 @@ const ja: Messages = {
     cannotPlay: "このトラックは再生できません",
   },
   pwa: {
+    updateRestarting: "新しいバージョンがあります。再起動します...",
     installPrompt: "ホーム画面に追加する？",
     installBtn: "インストール",
     installDismiss: "あとで",
