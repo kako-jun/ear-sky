@@ -18,7 +18,7 @@ export const OVERLAY_DELAY_MS = 1_500;
 /** controllerchange が来ない場合の fallback reload までの猶予（ミリ秒）。 */
 export const FALLBACK_RELOAD_MS = 2_000;
 
-/** 直近のクールダウン期間内に既に更新を適用済みか。未来時刻も保守的に「まだ」とみなす。 */
+/** 直近のクールダウン期間内に既に更新を適用済みか。未来時刻（時計の巻き戻し）は cooldown 無効扱い（永久に更新が止まるのを避ける）。 */
 export function isUpdateCooldownActive(
   lastUpdatedAt: number | null,
   now: number,

@@ -20,6 +20,7 @@ src/
 ├── lib/
 │   ├── api.ts           # D1 API client (fetch wrapper, ApiError)
 │   ├── storage.ts       # localStorage (single "ear-sky" root key: drafts, reactions, nickname, deleteKey, locale, langFilter)
+│   ├── pwaUpdateFlow.ts # PWA update flow (overlay/skipWaiting/reload, re-defer checkpoints); tested
 │   ├── pwaUpdate.ts     # Pure PWA update guards (cooldown, defer-while-typing); tested in tests/pwaUpdate.test.ts
 │   ├── video.ts         # URL parsing (YouTube/Niconico/SoundCloud), time formatting
 │   └── oembed.ts        # Video title auto-fetch
@@ -66,6 +67,7 @@ These are hard-won lessons. Violating them WILL break the app:
 4. **Service worker: same-origin only** — `sw.js` must skip `url.origin !== self.location.origin`
    before `event.respondWith()`. Without this, Cloudflare analytics and YouTube
    CDN requests fail with "Failed to convert value to Response".
+   The `SKIP_WAITING` handler is insurance in case install-time `skipWaiting()` is dropped; if the update cooldown skips a flow, old JS stays until the next load (accepted).
 
 5. **Interaction overlay: defer until hasPlayed** — The overlay that blocks iframe
    clicks must not appear until playback actually starts. Otherwise, if autoplay

@@ -3,15 +3,12 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import { getLocale, getMessages } from "./i18n";
 import {
-  DEFER_CHECK_INTERVAL_MS,
-  FALLBACK_RELOAD_MS,
-  OVERLAY_DELAY_MS,
   SW_UPDATE_STORAGE_KEY,
   canStartUpdateFlow,
   isUpdateCooldownActive,
   parseLastUpdatedAt,
-  shouldContinueDeferring,
 } from "./lib/pwaUpdate";
+import { runUpdateFlow } from "./lib/pwaUpdateFlow";
 import "./index.css";
 
 // Set initial html lang attribute
@@ -39,9 +36,7 @@ function startUpdateFlow(registration: ServiceWorkerRegistration | undefined) {
   // Record before deferring so repeated triggers during defer are ignored.
   sessionStorage.setItem(SW_UPDATE_STORAGE_KEY, String(Date.now()));
 
-  let deferredMs = 0;
   let overlay: HTMLDivElement | null = null;
-  let reloaded = false;
 
   const showOverlay = () => {
     if (overlay) return;
@@ -57,28 +52,19 @@ function startUpdateFlow(registration: ServiceWorkerRegistration | undefined) {
     document.body.appendChild(overlay);
   };
 
-  const reloadOnce = () => {
-    if (reloaded) return;
-    reloaded = true;
-    window.location.reload();
-  };
-
-  const waitForIdle = () => {
-    if (shouldContinueDeferring(document.activeElement, deferredMs)) {
-      deferredMs += DEFER_CHECK_INTERVAL_MS;
-      setTimeout(waitForIdle, DEFER_CHECK_INTERVAL_MS);
-      return;
-    }
-    showOverlay();
-    setTimeout(() => {
-      // Ask a still-waiting worker to activate (no-op when already active), then reload.
-      // controllerchange has normally already fired; the timer is the fallback reload.
-      registration?.waiting?.postMessage({ type: "SKIP_WAITING" });
-      setTimeout(reloadOnce, FALLBACK_RELOAD_MS);
-    }, OVERLAY_DELAY_MS);
-  };
-
-  waitForIdle();
+  runUpdateFlow({
+    getActiveElement: () => document.activeElement,
+    showOverlay,
+    hideOverlay: () => {
+      overlay?.remove();
+      overlay = null;
+    },
+    sendSkipWaiting: () => registration?.waiting?.postMessage({ type: "SKIP_WAITING" }),
+    reload: () => window.location.reload(),
+    onControllerChange: (cb) =>
+      navigator.serviceWorker.addEventListener("controllerchange", cb, { once: true }),
+    setTimeout: (fn, ms) => setTimeout(fn, ms),
+  });
 }
 
 if ("serviceWorker" in navigator) {

@@ -21,7 +21,7 @@ describe("isUpdateCooldownActive", () => {
     expect(isUpdateCooldownActive(1000, 1000 + UPDATE_COOLDOWN_MS - 1)).toBe(true);
     expect(isUpdateCooldownActive(1000, 1000 + UPDATE_COOLDOWN_MS)).toBe(false);
   });
-  it("treats a future timestamp (clock rewind) as not-cooldown-expired-safe", () => {
+  it("ignores a future timestamp (clock rewind) so cooldown cannot stick forever", () => {
     expect(isUpdateCooldownActive(5000, 1000)).toBe(false);
   });
 });

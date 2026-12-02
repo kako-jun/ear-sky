@@ -163,6 +163,9 @@ The header uses `position: fixed` (not sticky) with a spacer div measured once o
 ## Service Worker
 
 - `public/sw.js`: network-first with cache fallback for same-origin static assets. Skips waiting on install; `main.tsx` detects `controllerchange`/`updatefound`, shows an overlay (i18n `pwa.updateRestarting`), defers while an input is focused (max 60s), then reloads (2s fallback, 10s sessionStorage cooldown against loops)
+  - The flow lives in `src/lib/pwaUpdateFlow.ts` (unit-tested); input focus is re-checked before overlay, before skipWaiting and before reload, and typing sends it back to defer (skipWaiting is never re-sent).
+  - The `SKIP_WAITING` message handler in `sw.js` is only insurance in case install-time `skipWaiting()` is dropped later.
+  - If an update is skipped by the 10s cooldown, the new SW may already control the page but the old JS keeps running until the next load (accepted behavior).
 - **Must skip third-party origins** (`url.origin !== self.location.origin`) — otherwise Cloudflare analytics, YouTube CDN etc. cause "Failed to convert value to Response"
 - API calls (`/api/`) are network-only
 - Cache name includes build date for automatic invalidation
