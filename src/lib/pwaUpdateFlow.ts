@@ -65,6 +65,7 @@ export function runUpdateFlow(deps: UpdateFlowDeps): void {
       deferAgain();
       return;
     }
+    // 再 defer で hideOverlay されていた場合の再表示として必要。overlay ガードにより冪等。
     deps.showOverlay();
     if (!skipSent) {
       skipSent = true;
@@ -86,8 +87,10 @@ export function runUpdateFlow(deps: UpdateFlowDeps): void {
   };
 
   // 注意: このリスナーは runUpdateFlow 内で登録されるため、フローを起動した controllerchange
-  // 自体には反応しない（install 時の自動 skipWaiting 経由の更新では fallback の
-  // FALLBACK_RELOAD_MS タイマーが reload を担う）。
+  // 自体には反応しない。
+  // sw.js の install 時自動 skipWaiting 経路では controllerchange は通常 overlay 猶予内
+  // （reloadPhase 前）に来て下の判定で無視されるため、fallback（FALLBACK_RELOAD_MS、約3.5秒後）
+  // が実質の主経路として reload を担う。
   // overlay の猶予・skipWaiting 送信前（reloadPhase 前）に来た controllerchange は無視する:
   // 即 reload して overlay の猶予（OVERLAY_DELAY_MS）を飛ばさないため。reload は後続の
   // fallback タイマーが同じ経路で行う。

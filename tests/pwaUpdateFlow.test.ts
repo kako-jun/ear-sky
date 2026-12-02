@@ -85,6 +85,24 @@ describe("runUpdateFlow", () => {
     expect(s.log.reload).toBe(0);
     s.advance(100 + FALLBACK_RELOAD_MS);
     expect(s.log.reload).toBe(1);
+    expect(s.log.skip).toBe(1);
+  });
+  it("updatefound first: controllerchange within grace is ignored; fallback reloads exactly once without re-sending skipWaiting", () => {
+    const s = setup();
+    s.advance(OVERLAY_DELAY_MS - 1); // 猶予内
+    s.fireControllerChange();
+    expect(s.log.reload).toBe(0);
+    expect(s.log.skip).toBe(0);
+    s.advance(1); // 猶予終了 -> skipWaiting 送信
+    expect(s.log.skip).toBe(1);
+    expect(s.log.reload).toBe(0);
+    s.advance(FALLBACK_RELOAD_MS - 1);
+    expect(s.log.reload).toBe(0);
+    s.advance(1); // fallback で reload
+    expect(s.log.reload).toBe(1);
+    s.advance(60_000);
+    expect(s.log.reload).toBe(1);
+    expect(s.log.skip).toBe(1);
   });
   it("double defer chains (fallback + controllerchange) do not shorten the max defer", () => {
     const s = setup();
