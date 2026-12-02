@@ -131,6 +131,7 @@ const en = {
     cannotPlay: "This track cannot be played",
   },
   pwa: {
+    updateRestarting: "New version available. Restarting...",
     installPrompt: "Add to home screen?",
     installBtn: "Install",
     installDismiss: "Later",

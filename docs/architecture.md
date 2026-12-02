@@ -162,7 +162,7 @@ The header uses `position: fixed` (not sticky) with a spacer div measured once o
 
 ## Service Worker
 
-- `public/sw.js`: network-first with cache fallback for same-origin static assets
+- `public/sw.js`: network-first with cache fallback for same-origin static assets. Skips waiting on install; `main.tsx` detects `controllerchange`/`updatefound`, shows an overlay (i18n `pwa.updateRestarting`), defers while an input is focused (max 60s), then reloads (2s fallback, 10s sessionStorage cooldown against loops)
 - **Must skip third-party origins** (`url.origin !== self.location.origin`) — otherwise Cloudflare analytics, YouTube CDN etc. cause "Failed to convert value to Response"
 - API calls (`/api/`) are network-only
 - Cache name includes build date for automatic invalidation

@@ -13,13 +13,14 @@
 ```
 src/
 ├── App.tsx              # Main SPA (tabs: New/Hall of Fame/Search/Post)
-├── main.tsx             # Entry point + SW registration
+├── main.tsx             # Entry point + SW registration + update flow (overlay/defer/cooldown/reload)
 ├── index.css            # Tailwind + neon theme + fixed-header positioning
 ├── types/index.ts       # Post, SubtitleCue, Draft, Pickup, VALID_TAGS, PAGE_SIZE
 ├── i18n/                # en.ts (default), ja.ts, useI18n() hook
 ├── lib/
 │   ├── api.ts           # D1 API client (fetch wrapper, ApiError)
 │   ├── storage.ts       # localStorage (single "ear-sky" root key: drafts, reactions, nickname, deleteKey, locale, langFilter)
+│   ├── pwaUpdate.ts     # Pure PWA update guards (cooldown, defer-while-typing); tested in tests/pwaUpdate.test.ts
 │   ├── video.ts         # URL parsing (YouTube/Niconico/SoundCloud), time formatting
 │   └── oembed.ts        # Video title auto-fetch
 ├── components/
