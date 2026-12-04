@@ -39,6 +39,13 @@ export function buildPickupIntro(
   });
 }
 
+// Build the share title from the misheard text, appending the artist only
+// when it is non-empty (after trimming) so no dangling ` — ` remains.
+export function buildPickupShareTitle(misheardText: string, artistName: string): string {
+  const artist = artistName.trim();
+  return artist ? `"${misheardText}" — ${artist}` : `"${misheardText}"`;
+}
+
 export default function PickupCorner() {
   const t = useI18n();
   const [allIds, setAllIds] = useState<string[]>([]);
@@ -188,11 +195,8 @@ function PickupItem({ pick, index }: { pick: PickupEntry; index: number }) {
     if (!pick.postId) return;
     const url = `${window.location.origin}/share/${pick.postId}`;
     if (navigator.share) {
-      const artistName = pick.artistName.trim();
       navigator.share({
-        title: artistName
-          ? `"${pick.misheardText}" — ${artistName}`
-          : `"${pick.misheardText}"`,
+        title: buildPickupShareTitle(pick.misheardText, pick.artistName),
         url,
       }).catch(() => {});
     } else {
