@@ -85,7 +85,7 @@ const tableA: Array<{
   { id: "O-5", artist: "A", song: "", acceptLanguage: "ja-JP", expectedTitle: "Aの空耳" },
   { id: "O-6", artist: "A", song: "", acceptLanguage: "en-US", expectedTitle: "Misheard lyrics: A" },
   { id: "O-7", artist: "", song: "", acceptLanguage: "ja-JP", expectedTitle: "Ear in the Sky Diamond — イヤスカ" },
-  { id: "O-8", artist: "", song: "", acceptLanguage: "en-US", expectedTitle: "Misheard lyrics" },
+  { id: "O-8", artist: "", song: "", acceptLanguage: "en-US", expectedTitle: "Ear in the Sky Diamond" },
 ];
 
 describe("share OGP title assembly (#12)", () => {
@@ -101,7 +101,7 @@ describe("share OGP title assembly (#12)", () => {
 
   it("O-10: null artist/song in the DB row fall back to the no-parts title without throwing", async () => {
     await expectBotTitle(rowWith(null, null), "ja-JP", "Ear in the Sky Diamond — イヤスカ");
-    await expectBotTitle(rowWith(null, null), "en-US", "Misheard lyrics");
+    await expectBotTitle(rowWith(null, null), "en-US", "Ear in the Sky Diamond");
   });
 
   it("O-11: legacy '-' artist and song keep the conventional ja title format", async () => {
