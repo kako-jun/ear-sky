@@ -198,8 +198,9 @@ async function openScenario(browser, { locale = "ja", posts = [], pickup = null,
 // if the scenario body throws, close() (and thus the D-9 assertion over
 // the collected page/console/request errors) still runs instead of being
 // skipped. Error precedence: the body's original error stays primary —
-// a D-9 failure on top of it is reported alongside it, never instead of
-// it — while a D-9 failure on its own still fails the scenario.
+// a close() failure on top of it (whether from the D-9 assertion or from
+// closing the context itself) is reported alongside it, never instead of
+// it — while a close() failure on its own still fails the scenario.
 async function runScenario(browser, options, body) {
   const { page, close } = await openScenario(browser, options);
   let primaryError;
@@ -212,8 +213,8 @@ async function runScenario(browser, options, body) {
     await close();
   } catch (d9Error) {
     if (primaryError) {
-      console.error(`D-9 also failed for the failed scenario: ${d9Error.message}`);
-      primaryError.message = `${primaryError.message} (additionally, D-9 failed: ${d9Error.message})`;
+      console.error(`close() also failed for the failed scenario: ${d9Error.message}`);
+      primaryError.message = `${primaryError.message} (additionally, close() also failed: ${d9Error.message})`;
     } else {
       primaryError = d9Error;
     }
