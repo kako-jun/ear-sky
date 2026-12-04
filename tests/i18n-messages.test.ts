@@ -40,3 +40,36 @@ describe("i18n messages for #10 filter hints and preview label", () => {
     expect(flattenKeys(ja)).toEqual(flattenKeys(en));
   });
 });
+
+describe("i18n messages for #12 video link label and pickup intro templates", () => {
+  it("U-1: postCard.videoLink is non-empty with no placeholder in both en and ja", () => {
+    for (const messages of [en, ja]) {
+      expect(messages.postCard.videoLink.trim().length).toBeGreaterThan(0);
+      expect(messages.postCard.videoLink).not.toContain("{");
+      expect(messages.postCard.videoLink).not.toContain("}");
+    }
+  });
+
+  it("U-2: pickup intro templates contain each part placeholder exactly once and no legacy names", () => {
+    for (const messages of [en, ja]) {
+      for (const template of [messages.pickup.intro, messages.pickup.introFirst]) {
+        expect(countOccurrences(template, "{artistPart}")).toBe(1);
+        expect(countOccurrences(template, "{yearPart}")).toBe(1);
+        expect(countOccurrences(template, "{songPart}")).toBe(1);
+        expect(template).not.toContain("{artistName}");
+        expect(template).not.toContain("{songTitle}");
+        expect(template).not.toContain("{year}");
+      }
+    }
+  });
+
+  it("U-3: pickup intro fallbacks are non-empty with no placeholder in both en and ja", () => {
+    for (const messages of [en, ja]) {
+      for (const fallback of [messages.pickup.introFallback, messages.pickup.introFirstFallback]) {
+        expect(fallback.trim().length).toBeGreaterThan(0);
+        expect(fallback).not.toContain("{");
+        expect(fallback).not.toContain("}");
+      }
+    }
+  });
+});
