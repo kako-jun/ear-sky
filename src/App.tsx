@@ -254,7 +254,7 @@ function AppInner() {
               role="tab"
               aria-selected={tab === key}
               onClick={() => setTab(key)}
-              className={`flex-1 py-3 text-sm font-bold transition-colors flex items-center justify-center gap-1
+              className={`flex-1 py-3 text-sm font-bold transition-colors flex items-center justify-center gap-1 whitespace-nowrap
                 focus-visible:outline-2 focus-visible:outline-neon-blue focus-visible:outline-offset-[-2px]
                 ${tab === key
                   ? "text-neon-pink border-b-2 border-neon-pink"
@@ -392,10 +392,16 @@ function AppInner() {
                   : f === "from"
                     ? t.search.filterFrom.replace("{lang}", locale.toUpperCase())
                     : t.search.filterAll;
+                const hint = f === "to"
+                  ? t.search.filterToHint.replace("{lang}", locale.toUpperCase())
+                  : f === "from"
+                    ? t.search.filterFromHint.replace("{lang}", locale.toUpperCase())
+                    : undefined;
                 return (
                   <button
                     key={f}
                     onClick={() => setLangFilter(f)}
+                    title={hint}
                     className={`px-3 py-1.5 text-xs font-medium transition-colors border-r border-white/10 last:border-r-0
                       ${langFilter === f
                         ? "bg-neon-blue/20 text-neon-blue"
