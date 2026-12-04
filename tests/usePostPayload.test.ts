@@ -127,7 +127,10 @@ describe("usePostPayload artistName / songTitle (#10)", () => {
     expect(result.canSubmit).toBe(true);
   });
 
-  it("A8: recalculating after clearing the inputs returns previewPost artistName and songTitle to empty strings", () => {
+  // Note: capturePayload performs an independent renderToString on each
+  // call, so this checks that a re-render with different inputs follows
+  // those inputs — not a useMemo recalculation within one hook instance.
+  it("A8: re-rendering with changed inputs (filled, then cleared) makes previewPost follow the new inputs", () => {
     const filled = capturePayload(baseParams({ artistName: "Rick Astley", songTitle: "Never Gonna Give You Up" }));
     expect(filled.previewPost.artistName).toBe("Rick Astley");
     expect(filled.previewPost.songTitle).toBe("Never Gonna Give You Up");
