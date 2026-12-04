@@ -183,10 +183,42 @@ async function openScenario(browser, { locale = "ja", posts = [], pickup = null,
       // requestfailed list after the fact and fail an otherwise clean
       // scenario (false positive). Errors are only collected while the
       // scenario itself runs, so nothing needs filtering by request type.
-      assert(errors.length === 0, `D-9: page/console errors during scenario: ${errors.join(" | ")}`);
-      await context.close();
+      // The context is closed in a finally so a D-9 failure does not leak
+      // the context either.
+      try {
+        assert(errors.length === 0, `D-9: page/console errors during scenario: ${errors.join(" | ")}`);
+      } finally {
+        await context.close();
+      }
     },
   };
+}
+
+// Runs one scenario and always runs its D-9 check in the finally path:
+// if the scenario body throws, close() (and thus the D-9 assertion over
+// the collected page/console/request errors) still runs instead of being
+// skipped. Error precedence: the body's original error stays primary —
+// a D-9 failure on top of it is reported alongside it, never instead of
+// it — while a D-9 failure on its own still fails the scenario.
+async function runScenario(browser, options, body) {
+  const { page, close } = await openScenario(browser, options);
+  let primaryError;
+  try {
+    await body(page);
+  } catch (error) {
+    primaryError = error;
+  }
+  try {
+    await close();
+  } catch (d9Error) {
+    if (primaryError) {
+      console.error(`D-9 also failed for the failed scenario: ${d9Error.message}`);
+      primaryError.message = `${primaryError.message} (additionally, D-9 failed: ${d9Error.message})`;
+    } else {
+      primaryError = d9Error;
+    }
+  }
+  if (primaryError) throw primaryError;
 }
 
 // Tab clicks can stall on Playwright's actionability checks when the
@@ -258,85 +290,85 @@ try {
   // D-1: editor preview with nothing entered shows まだ未入力 in both the
   // title position and the artist line.
   {
-    const { page, close } = await openScenario(browser, { locale: "ja" });
+    await runScenario(browser, { locale: "ja" }, async (page) => {
     const article = await gotoEditorPreview(page);
     const text = await article.innerText();
     assertEqual(countOccurrences(text, "まだ未入力"), 2, "D-1: preview should show まだ未入力 twice");
-    await close();
+    });
     passed.push("D-1");
   }
 
   // D-2: editor preview with only a YouTube URL: the video link text is
   // まだ未入力 (not the artist) and the link has no aria-label.
   {
-    const { page, close } = await openScenario(browser, { locale: "ja" });
+    await runScenario(browser, { locale: "ja" }, async (page) => {
     const article = await gotoEditorPreview(page);
     const link = article.locator(`a[href="${YOUTUBE_URL}"]`);
     await link.waitFor({ state: "visible", timeout: 30_000 });
     assertEqual((await link.innerText()).trim(), "まだ未入力", "D-2: preview link text");
     assertEqual(await link.getAttribute("aria-label"), null, "D-2: preview link must not have an aria-label");
-    await close();
+    });
     passed.push("D-2");
   }
 
   // D-10: editor preview in English shows "Not entered yet" exactly
   // twice (title position + artist line), matching D-1 in Japanese.
   {
-    const { page, close } = await openScenario(browser, { locale: "en" });
+    await runScenario(browser, { locale: "en" }, async (page) => {
     const article = await gotoEditorPreview(page);
     const text = await article.innerText();
     assertEqual(countOccurrences(text, "Not entered yet"), 2, "D-10: en preview should show Not entered yet twice");
-    await close();
+    });
     passed.push("D-10");
   }
 
   // D-3: a feed post with both fields empty never shows まだ未入力.
   {
     const post = makePost();
-    const { page, close } = await openScenario(browser, { locale: "ja", posts: [post] });
+    await runScenario(browser, { locale: "ja", posts: [post] }, async (page) => {
     await gotoFeed(page);
     const card = await feedCard(page, post);
     const text = await card.innerText();
     assert(!text.includes("まだ未入力"), "D-3: feed card must not contain まだ未入力");
-    await close();
+    });
     passed.push("D-3");
   }
 
   // D-4: feed post with an empty title falls back to the artist as link text.
   {
     const post = makePost({ artistName: "Some Artist" });
-    const { page, close } = await openScenario(browser, { locale: "ja", posts: [post] });
+    await runScenario(browser, { locale: "ja", posts: [post] }, async (page) => {
     await gotoFeed(page);
     const card = await feedCard(page, post);
     const link = card.locator(`a[href="${YOUTUBE_URL}"]`);
     assertEqual((await link.innerText()).trim(), "Some Artist", "D-4: feed link text should be the artist");
     assertEqual(await link.getAttribute("aria-label"), null, "D-4: link with text must not have an aria-label");
-    await close();
+    });
     passed.push("D-4");
   }
 
   // D-5: feed post with both fields empty (ja) gets aria-label 動画を見る.
   {
     const post = makePost();
-    const { page, close } = await openScenario(browser, { locale: "ja", posts: [post] });
+    await runScenario(browser, { locale: "ja", posts: [post] }, async (page) => {
     await gotoFeed(page);
     const card = await feedCard(page, post);
     const link = card.locator(`a[href="${YOUTUBE_URL}"]`);
     assertEqual((await link.innerText()).trim(), "", "D-5: link text should be empty");
     assertEqual(await link.getAttribute("aria-label"), "動画を見る", "D-5: ja aria-label");
-    await close();
+    });
     passed.push("D-5");
   }
 
   // D-6: same in English gets aria-label "Watch the video".
   {
     const post = makePost();
-    const { page, close } = await openScenario(browser, { locale: "en", posts: [post] });
+    await runScenario(browser, { locale: "en", posts: [post] }, async (page) => {
     await gotoFeed(page);
     const card = await feedCard(page, post);
     const link = card.locator(`a[href="${YOUTUBE_URL}"]`);
     assertEqual(await link.getAttribute("aria-label"), "Watch the video", "D-6: en aria-label");
-    await close();
+    });
     passed.push("D-6");
   }
 
@@ -344,25 +376,25 @@ try {
   // and no まだ未入力 in a non-preview card.
   {
     const post = makePost({ videoUrl: "not a url" });
-    const { page, close } = await openScenario(browser, { locale: "ja", posts: [post] });
+    await runScenario(browser, { locale: "ja", posts: [post] }, async (page) => {
     await gotoFeed(page);
     const card = await feedCard(page, post);
     assertEqual(await card.locator("a").count(), 0, "D-7: unparseable URL must not render a link");
     const text = await card.innerText();
     assert(!text.includes("まだ未入力"), "D-7: card must not contain まだ未入力");
-    await close();
+    });
     passed.push("D-7");
   }
 
   // D-8: regression — a titled feed post uses the title as its link text.
   {
     const post = makePost({ artistName: "Someone", songTitle: "My Song" });
-    const { page, close } = await openScenario(browser, { locale: "ja", posts: [post] });
+    await runScenario(browser, { locale: "ja", posts: [post] }, async (page) => {
     await gotoFeed(page);
     const card = await feedCard(page, post);
     const link = card.locator(`a[href="${YOUTUBE_URL}"]`);
     assertEqual((await link.innerText()).trim(), "My Song", "D-8: feed link text should be the title");
-    await close();
+    });
     passed.push("D-8");
   }
 
@@ -371,13 +403,13 @@ try {
   // the DOM counterpart of the trim checks covered for OGP/Pickup.
   {
     const post = makePost({ songTitle: "　", artistName: "Some Artist" });
-    const { page, close } = await openScenario(browser, { locale: "ja", posts: [post] });
+    await runScenario(browser, { locale: "ja", posts: [post] }, async (page) => {
     await gotoFeed(page);
     const card = await feedCard(page, post);
     const link = card.locator(`a[href="${YOUTUBE_URL}"]`);
     assertEqual((await link.innerText()).trim(), "Some Artist", "D-11: whitespace-only title should fall back to the artist");
     assertEqual(await link.getAttribute("aria-label"), null, "D-11: link with text must not have an aria-label");
-    await close();
+    });
     passed.push("D-11");
   }
 
@@ -385,27 +417,27 @@ try {
   // as both empty: the link text is empty and the aria-label appears.
   {
     const post = makePost({ songTitle: "　", artistName: "　" });
-    const { page, close } = await openScenario(browser, { locale: "ja", posts: [post] });
+    await runScenario(browser, { locale: "ja", posts: [post] }, async (page) => {
     await gotoFeed(page);
     const card = await feedCard(page, post);
     const link = card.locator(`a[href="${YOUTUBE_URL}"]`);
     assertEqual((await link.innerText()).trim(), "", "D-12: link text should be empty");
     assertEqual(await link.getAttribute("aria-label"), "動画を見る", "D-12: ja aria-label");
-    await close();
+    });
     passed.push("D-12");
   }
 
   // D-13: editor preview with a title typed in uses the title itself as
   // the link text (not まだ未入力) and needs no aria-label.
   {
-    const { page, close } = await openScenario(browser, { locale: "ja" });
+    await runScenario(browser, { locale: "ja" }, async (page) => {
     const article = await gotoEditorPreview(page);
     await page.locator("#post-editor-song").fill("My Song");
     const link = article.locator(`a[href="${YOUTUBE_URL}"]`);
     await link.waitFor({ state: "visible", timeout: 30_000 });
     assertEqual((await link.innerText()).trim(), "My Song", "D-13: preview link text should be the typed title");
     assertEqual(await link.getAttribute("aria-label"), null, "D-13: preview link with text must not have an aria-label");
-    await close();
+    });
     passed.push("D-13");
   }
 
@@ -413,31 +445,31 @@ try {
   // (D-7 covers the no-title case): no link, and the title still shows.
   {
     const post = makePost({ videoUrl: "not a url", songTitle: "My Song" });
-    const { page, close } = await openScenario(browser, { locale: "ja", posts: [post] });
+    await runScenario(browser, { locale: "ja", posts: [post] }, async (page) => {
     await gotoFeed(page);
     const card = await feedCard(page, post);
     assertEqual(await card.locator("a").count(), 0, "D-14: unparseable URL must not render a link");
     const title = card.locator("p", { hasText: "My Song" }).first();
     await title.waitFor({ state: "visible", timeout: 30_000 });
     assertEqual((await title.innerText()).trim(), "My Song", "D-14: <p> branch should show the title");
-    await close();
+    });
     passed.push("D-14");
   }
 
   // D-15: mobile widths — a feed card whose link text is a long artist
   // name (empty title) must not overflow the viewport horizontally.
-  // Widths follow the mobile-overflow guidelines set (320/375/390/430);
-  // the narrowest and the default scenario width are covered here.
-  for (const width of [320, 390]) {
+  // All four widths of the mobile-overflow guidelines set
+  // (320/375/390/430) are covered here.
+  for (const width of [320, 375, 390, 430]) {
     const post = makePost({
       artistName:
         "The Extremely Long Named Artist Collective Featuring Many Additional Performers And Special Guests",
     });
-    const { page, close } = await openScenario(browser, {
+    await runScenario(browser, {
       locale: "ja",
       posts: [post],
       viewportWidth: width,
-    });
+    }, async (page) => {
     await gotoFeed(page);
     const card = await feedCard(page, post);
     const link = card.locator(`a[href="${YOUTUBE_URL}"]`);
@@ -451,7 +483,7 @@ try {
       overflow.innerWidth,
       `D-15: no horizontal overflow at ${width}px with a long artist link text`,
     );
-    await close();
+    });
     passed.push(`D-15@${width}`);
   }
 
@@ -464,7 +496,7 @@ try {
       publishedAt: "2099-01-01",
       picks: [makePick(), makePick()],
     };
-    const { page, close } = await openScenario(browser, { locale: "ja", pickup });
+    await runScenario(browser, { locale: "ja", pickup }, async (page) => {
     await gotoFeed(page);
     const bubbles = introBubbles(page);
     await bubbles.first().waitFor({ state: "visible", timeout: 30_000 });
@@ -473,7 +505,7 @@ try {
     assertEqual((await bubbles.nth(1).innerText()).trim(), "続いてはこちらの曲です。", "P-21: second pick fallback");
     const bodyText = await page.locator("body").innerText();
     assert(!bodyText.includes("「」"), "P-21: page must not contain an empty 「」 fragment");
-    await close();
+    });
     passed.push("P-21");
   }
 
@@ -486,21 +518,22 @@ try {
       publishedAt: "2099-01-01",
       picks: [makePick(), makePick({ artistName: "Solo Artist" })],
     };
-    const { page, close } = await openScenario(browser, { locale: "ja", pickup });
+    await runScenario(browser, { locale: "ja", pickup }, async (page) => {
     await gotoFeed(page);
     const bubbles = introBubbles(page);
     await bubbles.first().waitFor({ state: "visible", timeout: 30_000 });
+    assertEqual(await bubbles.count(), 2, "P-22: expected two intro bubbles");
     const intro = (await bubbles.nth(1).innerText()).trim();
     assertEqual(intro, "続いてはSolo Artistです。", "P-22: artist-only intro");
     assert(!intro.includes("、です"), "P-22: intro must not contain a dangling 、 before です");
-    await close();
+    });
     passed.push("P-22");
   }
 
   // F-1: ja "to" filter button — {lang} is replaced in label, aria-label
   // and title; the "all" button carries no aria-label.
   {
-    const { page, close } = await openScenario(browser, { locale: "ja" });
+    await runScenario(browser, { locale: "ja" }, async (page) => {
     await gotoSearch(page);
     const to = page.locator('button[aria-label="→ JA: JAに聴こえる空耳だけ"]');
     await to.waitFor({ state: "visible", timeout: 30_000 });
@@ -508,25 +541,25 @@ try {
     assertEqual(await to.getAttribute("title"), "JAに聴こえる空耳だけ", "F-1: to button title must equal the hint");
     const all = page.getByRole("button", { name: "すべて", exact: true });
     assertEqual(await all.getAttribute("aria-label"), null, "F-1: all button must not have an aria-label");
-    await close();
+    });
     passed.push("F-1");
   }
 
   // F-2: ja "from" filter button.
   {
-    const { page, close } = await openScenario(browser, { locale: "ja" });
+    await runScenario(browser, { locale: "ja" }, async (page) => {
     await gotoSearch(page);
     const from = page.locator('button[aria-label="JA →: 原曲がJAのものだけ"]');
     await from.waitFor({ state: "visible", timeout: 30_000 });
     assertEqual((await from.innerText()).trim(), "JA →", "F-2: from button label");
     assertEqual(await from.getAttribute("title"), "原曲がJAのものだけ", "F-2: from button title must equal the hint");
-    await close();
+    });
     passed.push("F-2");
   }
 
   // F-3: en "to" filter button — EN strings, no literal {lang} left over.
   {
-    const { page, close } = await openScenario(browser, { locale: "en" });
+    await runScenario(browser, { locale: "en" }, async (page) => {
     await gotoSearch(page);
     const to = page.locator('button[aria-label="→ EN: Only mishearings that sound like EN"]');
     await to.waitFor({ state: "visible", timeout: 30_000 });
@@ -535,26 +568,26 @@ try {
     // exact: a substring match would also hit "originALLy" in the from hint.
     const all = page.getByRole("button", { name: "ALL", exact: true });
     assertEqual(await all.getAttribute("aria-label"), null, "F-3: all button must not have an aria-label");
-    await close();
+    });
     passed.push("F-3");
   }
 
   // F-4: en "from" filter button.
   {
-    const { page, close } = await openScenario(browser, { locale: "en" });
+    await runScenario(browser, { locale: "en" }, async (page) => {
     await gotoSearch(page);
     const from = page.locator('button[aria-label="EN →: Only songs originally in EN"]');
     await from.waitFor({ state: "visible", timeout: 30_000 });
     assertEqual((await from.innerText()).trim(), "EN →", "F-4: from button label");
     assertEqual(await from.getAttribute("title"), "Only songs originally in EN", "F-4: from button title");
-    await close();
+    });
     passed.push("F-4");
   }
 
   // F-5: switching the UI locale ja -> en rewrites the same button's
   // aria-label to the EN version.
   {
-    const { page, close } = await openScenario(browser, { locale: "ja" });
+    await runScenario(browser, { locale: "ja" }, async (page) => {
     await gotoSearch(page);
     const jaTo = page.locator('button[aria-label="→ JA: JAに聴こえる空耳だけ"]');
     await jaTo.waitFor({ state: "visible", timeout: 30_000 });
@@ -567,7 +600,7 @@ try {
     const enTo = page.locator('button[aria-label="→ EN: Only mishearings that sound like EN"]');
     await enTo.waitFor({ state: "visible", timeout: 30_000 });
     assertEqual(await page.locator('button[aria-label="→ JA: JAに聴こえる空耳だけ"]').count(), 0, "F-5: JA aria-label should be gone after switching");
-    await close();
+    });
     passed.push("F-5");
   }
 
