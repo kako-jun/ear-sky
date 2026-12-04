@@ -38,8 +38,11 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
 
   // In editor preview, empty artist/title showed a bare "-" (usePostPayload
   // used to emit "-"). Show an explicit "not entered yet" instead.
-  const displayTitle = post.songTitle || (preview ? t.postCard.notEntered : "");
-  const displayArtist = post.artistName || (preview ? t.postCard.notEntered : "");
+  // Whitespace-only values (including full-width spaces) count as empty,
+  // matching the trim-based checks in OGP/Pickup; the trimmed value is also
+  // what gets displayed. A legacy "-" stays non-empty after trimming.
+  const displayTitle = post.songTitle.trim() || (preview ? t.postCard.notEntered : "");
+  const displayArtist = post.artistName.trim() || (preview ? t.postCard.notEntered : "");
   // Non-preview cards with an empty song title use the artist as the video
   // link text; if both are empty, the link gets an aria-label instead so it
   // never becomes an icon-only link with no accessible name.
