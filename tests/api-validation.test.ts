@@ -146,8 +146,20 @@ function insertedArtistAndSong(db: ReturnType<typeof createDb>) {
   expect(batch).toBeTruthy();
   const statement = batch.find((s) => s.sql.includes("INSERT INTO posts"));
   expect(statement).toBeTruthy();
-  // INSERT INTO posts bind order: ..., artist_name (8), song_title (9), ...
-  return { artistName: statement!.args[8], songTitle: statement!.args[9] };
+  // Resolve the bind positions from the INSERT statement's own column list
+  // instead of fixed indices, so a column reorder does not silently break
+  // this helper. Missing columns fail loudly here.
+  const columnList = /INSERT INTO posts\s*\(([^)]+)\)/.exec(statement!.sql)?.[1];
+  if (!columnList) {
+    throw new Error(`could not parse the column list from INSERT INTO posts SQL: ${statement!.sql}`);
+  }
+  const columns = columnList.split(",").map((column) => column.trim());
+  const artistIndex = columns.indexOf("artist_name");
+  const songIndex = columns.indexOf("song_title");
+  if (artistIndex === -1 || songIndex === -1) {
+    throw new Error(`artist_name / song_title not found in INSERT INTO posts columns: ${columns.join(", ")}`);
+  }
+  return { artistName: statement!.args[artistIndex], songTitle: statement!.args[songIndex] };
 }
 
 describe("POST /api/posts artistName / songTitle handling (#10)", () => {
