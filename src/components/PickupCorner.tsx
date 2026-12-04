@@ -18,7 +18,7 @@ function interpolate(template: string, vars: Record<string, string | number>): s
 export function buildPickupIntro(
   template: string,
   fallback: string,
-  locale: string,
+  locale: "ja" | "en",
   pick: PickupEntry,
 ): string {
   const artistName = pick.artistName.trim();
@@ -210,7 +210,9 @@ function PickupItem({ pick, index }: { pick: PickupEntry; index: number }) {
   const introText = buildPickupIntro(
     index === 0 ? t.pickup.introFirst : t.pickup.intro,
     index === 0 ? t.pickup.introFirstFallback : t.pickup.introFallback,
-    locale,
+    // I18nState.locale is a plain string; narrow it here, keeping the
+    // previous fallback behaviour (anything other than "ja" is English).
+    locale === "ja" ? "ja" : "en",
     pick,
   );
 
