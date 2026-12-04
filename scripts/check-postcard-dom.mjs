@@ -98,12 +98,12 @@ function makePick(overrides = {}) {
 // app's localStorage root key, API + pickup JSON mocked, external embeds
 // stubbed so nothing leaves the machine. D-9: any pageerror or console
 // error collected during the scenario fails it.
-async function openScenario(browser, { locale = "ja", posts = [], pickup = null } = {}) {
+async function openScenario(browser, { locale = "ja", posts = [], pickup = null, viewportWidth = 390 } = {}) {
   // Block the app's service worker: once it activates it re-fetches
   // same-origin non-API requests (e.g. /pickups/*.json) itself, and those
   // fetches bypass page.route, which would make the mocks below racy.
   const context = await browser.newContext({
-    viewport: { width: 390, height: 900 },
+    viewport: { width: viewportWidth, height: 900 },
     serviceWorkers: "block",
   });
   await context.addInitScript((loc) => {
@@ -178,8 +178,13 @@ async function openScenario(browser, { locale = "ja", posts = [], pickup = null 
   return {
     page,
     async close() {
-      await context.close();
+      // D-9 ordering: assert BEFORE context.close(). Closing aborts any
+      // in-flight request, and that abort would otherwise land in the
+      // requestfailed list after the fact and fail an otherwise clean
+      // scenario (false positive). Errors are only collected while the
+      // scenario itself runs, so nothing needs filtering by request type.
       assert(errors.length === 0, `D-9: page/console errors during scenario: ${errors.join(" | ")}`);
+      await context.close();
     },
   };
 }
@@ -214,6 +219,15 @@ async function gotoEditorPreview(page) {
   const article = page.locator("article").first();
   await article.waitFor({ state: "visible", timeout: 30_000 });
   return article;
+}
+
+// Pickup intro bubbles, identified by structure rather than by the
+// max-w-[80%] utility class (banter bubbles share that class, so a class
+// match could silently start counting the wrong bubbles): inside each
+// pick's <article>, the intro row is the row whose first child is the
+// master's aria-hidden avatar, and the bubble is the avatar's sibling div.
+function introBubbles(page) {
+  return page.locator('xpath=//article/div[div[1][@aria-hidden="true"]]/div[2]');
 }
 
 async function gotoSearch(page) {
@@ -265,12 +279,13 @@ try {
     passed.push("D-2");
   }
 
-  // D-10: editor preview in English shows "Not entered yet".
+  // D-10: editor preview in English shows "Not entered yet" exactly
+  // twice (title position + artist line), matching D-1 in Japanese.
   {
     const { page, close } = await openScenario(browser, { locale: "en" });
     const article = await gotoEditorPreview(page);
     const text = await article.innerText();
-    assert(countOccurrences(text, "Not entered yet") >= 1, "D-10: en preview should show Not entered yet");
+    assertEqual(countOccurrences(text, "Not entered yet"), 2, "D-10: en preview should show Not entered yet twice");
     await close();
     passed.push("D-10");
   }
@@ -362,7 +377,7 @@ try {
     };
     const { page, close } = await openScenario(browser, { locale: "ja", pickup });
     await gotoFeed(page);
-    const bubbles = page.locator('div[class*="max-w-[80%]"]');
+    const bubbles = introBubbles(page);
     await bubbles.first().waitFor({ state: "visible", timeout: 30_000 });
     assertEqual(await bubbles.count(), 2, "P-21: expected two intro bubbles");
     assertEqual((await bubbles.nth(0).innerText()).trim(), "まずはこちらの曲です。", "P-21: first pick fallback");
@@ -384,7 +399,7 @@ try {
     };
     const { page, close } = await openScenario(browser, { locale: "ja", pickup });
     await gotoFeed(page);
-    const bubbles = page.locator('div[class*="max-w-[80%]"]');
+    const bubbles = introBubbles(page);
     await bubbles.first().waitFor({ state: "visible", timeout: 30_000 });
     const intro = (await bubbles.nth(1).innerText()).trim();
     assertEqual(intro, "続いてはSolo Artistです。", "P-22: artist-only intro");
