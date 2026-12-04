@@ -149,7 +149,7 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
         ) : (
           <button
             onClick={copyId}
-            className="flex items-center gap-0.5 hover:text-white/40 transition-colors"
+            className="flex items-center gap-0.5 hover:text-white/60 transition-colors"
             title={post.id}
           >
             {idCopied ? <Check size={9} /> : <Copy size={9} />}
