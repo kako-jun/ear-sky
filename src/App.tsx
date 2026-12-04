@@ -402,6 +402,7 @@ function AppInner() {
                     key={f}
                     onClick={() => setLangFilter(f)}
                     title={hint}
+                    aria-label={hint ? `${label}（${hint}）` : undefined}
                     className={`px-3 py-1.5 text-xs font-medium transition-colors border-r border-white/10 last:border-r-0
                       ${langFilter === f
                         ? "bg-neon-blue/20 text-neon-blue"
