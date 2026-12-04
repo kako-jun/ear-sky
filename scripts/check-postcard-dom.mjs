@@ -366,6 +366,95 @@ try {
     passed.push("D-8");
   }
 
+  // D-11: a whitespace-only title (full-width space) counts as empty, so
+  // a feed post with an artist falls back to the artist as link text —
+  // the DOM counterpart of the trim checks covered for OGP/Pickup.
+  {
+    const post = makePost({ songTitle: "　", artistName: "Some Artist" });
+    const { page, close } = await openScenario(browser, { locale: "ja", posts: [post] });
+    await gotoFeed(page);
+    const card = await feedCard(page, post);
+    const link = card.locator(`a[href="${YOUTUBE_URL}"]`);
+    assertEqual((await link.innerText()).trim(), "Some Artist", "D-11: whitespace-only title should fall back to the artist");
+    assertEqual(await link.getAttribute("aria-label"), null, "D-11: link with text must not have an aria-label");
+    await close();
+    passed.push("D-11");
+  }
+
+  // D-12: title and artist both whitespace-only (full-width spaces) count
+  // as both empty: the link text is empty and the aria-label appears.
+  {
+    const post = makePost({ songTitle: "　", artistName: "　" });
+    const { page, close } = await openScenario(browser, { locale: "ja", posts: [post] });
+    await gotoFeed(page);
+    const card = await feedCard(page, post);
+    const link = card.locator(`a[href="${YOUTUBE_URL}"]`);
+    assertEqual((await link.innerText()).trim(), "", "D-12: link text should be empty");
+    assertEqual(await link.getAttribute("aria-label"), "動画を見る", "D-12: ja aria-label");
+    await close();
+    passed.push("D-12");
+  }
+
+  // D-13: editor preview with a title typed in uses the title itself as
+  // the link text (not まだ未入力) and needs no aria-label.
+  {
+    const { page, close } = await openScenario(browser, { locale: "ja" });
+    const article = await gotoEditorPreview(page);
+    await page.locator("#post-editor-song").fill("My Song");
+    const link = article.locator(`a[href="${YOUTUBE_URL}"]`);
+    await link.waitFor({ state: "visible", timeout: 30_000 });
+    assertEqual((await link.innerText()).trim(), "My Song", "D-13: preview link text should be the typed title");
+    assertEqual(await link.getAttribute("aria-label"), null, "D-13: preview link with text must not have an aria-label");
+    await close();
+    passed.push("D-13");
+  }
+
+  // D-14: an unparseable videoUrl with a title renders the <p> branch
+  // (D-7 covers the no-title case): no link, and the title still shows.
+  {
+    const post = makePost({ videoUrl: "not a url", songTitle: "My Song" });
+    const { page, close } = await openScenario(browser, { locale: "ja", posts: [post] });
+    await gotoFeed(page);
+    const card = await feedCard(page, post);
+    assertEqual(await card.locator("a").count(), 0, "D-14: unparseable URL must not render a link");
+    const title = card.locator("p", { hasText: "My Song" }).first();
+    await title.waitFor({ state: "visible", timeout: 30_000 });
+    assertEqual((await title.innerText()).trim(), "My Song", "D-14: <p> branch should show the title");
+    await close();
+    passed.push("D-14");
+  }
+
+  // D-15: mobile widths — a feed card whose link text is a long artist
+  // name (empty title) must not overflow the viewport horizontally.
+  // Widths follow the mobile-overflow guidelines set (320/375/390/430);
+  // the narrowest and the default scenario width are covered here.
+  for (const width of [320, 390]) {
+    const post = makePost({
+      artistName:
+        "The Extremely Long Named Artist Collective Featuring Many Additional Performers And Special Guests",
+    });
+    const { page, close } = await openScenario(browser, {
+      locale: "ja",
+      posts: [post],
+      viewportWidth: width,
+    });
+    await gotoFeed(page);
+    const card = await feedCard(page, post);
+    const link = card.locator(`a[href="${YOUTUBE_URL}"]`);
+    await link.waitFor({ state: "visible", timeout: 30_000 });
+    const overflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    assertEqual(
+      overflow.scrollWidth,
+      overflow.innerWidth,
+      `D-15: no horizontal overflow at ${width}px with a long artist link text`,
+    );
+    await close();
+    passed.push(`D-15@${width}`);
+  }
+
   // P-21: an all-empty pick renders the intro fallback sentences verbatim,
   // with no empty 「」 fragment left behind.
   {
