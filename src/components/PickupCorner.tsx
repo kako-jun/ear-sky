@@ -27,7 +27,7 @@ function buildPickupIntro(
   if (!artistName && !songTitle && !year) return fallback;
   if (locale === "ja") {
     return interpolate(template, {
-      artistPart: artistName ? `${artistName}、` : "",
+      artistPart: artistName ? (year || songTitle ? `${artistName}、` : artistName) : "",
       yearPart: year ? (songTitle ? `${year}年の` : `${year}年`) : "",
       songPart: songTitle ? `「${songTitle}」` : "",
     });
