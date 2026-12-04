@@ -141,6 +141,99 @@ describe("POST /api/posts validation", () => {
   });
 });
 
+function insertedArtistAndSong(db: ReturnType<typeof createDb>) {
+  const [batch] = db.batched;
+  expect(batch).toBeTruthy();
+  const statement = batch.find((s) => s.sql.includes("INSERT INTO posts"));
+  expect(statement).toBeTruthy();
+  // INSERT INTO posts bind order: ..., artist_name (8), song_title (9), ...
+  return { artistName: statement!.args[8], songTitle: statement!.args[9] };
+}
+
+describe("POST /api/posts artistName / songTitle handling (#10)", () => {
+  it("B1: accepts empty artistName and songTitle and stores them as empty strings", async () => {
+    const { response, db } = await requestApi("/api/posts", { ...validPost, artistName: "", songTitle: "" });
+
+    expect(response.status).toBe(201);
+    expect(insertedArtistAndSong(db)).toEqual({ artistName: "", songTitle: "" });
+  });
+
+  it("B2: accepts a post with artistName and songTitle omitted and stores empty strings", async () => {
+    const body: Record<string, unknown> = { ...validPost };
+    delete body.artistName;
+    delete body.songTitle;
+    const { response, db } = await requestApi("/api/posts", body);
+
+    expect(response.status).toBe(201);
+    expect(insertedArtistAndSong(db)).toEqual({ artistName: "", songTitle: "" });
+  });
+
+  it("B3: accepts null artistName and songTitle and stores empty strings", async () => {
+    const { response, db } = await requestApi("/api/posts", { ...validPost, artistName: null, songTitle: null });
+
+    expect(response.status).toBe(201);
+    expect(insertedArtistAndSong(db)).toEqual({ artistName: "", songTitle: "" });
+  });
+
+  it("B4: trims whitespace-only artistName and songTitle to empty strings", async () => {
+    const { response, db } = await requestApi("/api/posts", { ...validPost, artistName: "   ", songTitle: "   " });
+
+    expect(response.status).toBe(201);
+    expect(insertedArtistAndSong(db)).toEqual({ artistName: "", songTitle: "" });
+  });
+
+  it("B5: stores 89-character artistName and songTitle without truncation", async () => {
+    const artistName = "a".repeat(89);
+    const songTitle = "b".repeat(89);
+    const { response, db } = await requestApi("/api/posts", { ...validPost, artistName, songTitle });
+
+    expect(response.status).toBe(201);
+    expect(insertedArtistAndSong(db)).toEqual({ artistName, songTitle });
+  });
+
+  it("B6: stores 90-character artistName and songTitle without truncation at the boundary", async () => {
+    const artistName = "a".repeat(90);
+    const songTitle = "b".repeat(90);
+    const { response, db } = await requestApi("/api/posts", { ...validPost, artistName, songTitle });
+
+    expect(response.status).toBe(201);
+    expect(insertedArtistAndSong(db)).toEqual({ artistName, songTitle });
+  });
+
+  it("B7: truncates 91-character artistName and songTitle to 90 characters instead of rejecting", async () => {
+    const { response, db } = await requestApi("/api/posts", {
+      ...validPost,
+      artistName: "a".repeat(91),
+      songTitle: "b".repeat(91),
+    });
+
+    expect(response.status).toBe(201);
+    expect(insertedArtistAndSong(db)).toEqual({
+      artistName: "a".repeat(90),
+      songTitle: "b".repeat(90),
+    });
+  });
+
+  it("B8: stores a literal '-' artistName and songTitle as-is without special handling", async () => {
+    const { response, db } = await requestApi("/api/posts", { ...validPost, artistName: "-", songTitle: "-" });
+
+    expect(response.status).toBe(201);
+    expect(insertedArtistAndSong(db)).toEqual({ artistName: "-", songTitle: "-" });
+  });
+
+  it("B9: still rejects an empty misheardText with 400 even when artistName and songTitle are empty", async () => {
+    const { response } = await requestApi("/api/posts", {
+      ...validPost,
+      artistName: "",
+      songTitle: "",
+      misheardText: "",
+    });
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({ error: "missing required fields" });
+  });
+});
+
 describe("PUT /api/posts/:id/reaction validation", () => {
   it("rejects emoji outside the curated set before touching D1", async () => {
     const db = createDb();
