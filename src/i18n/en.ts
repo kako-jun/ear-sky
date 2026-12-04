@@ -37,6 +37,7 @@ const en = {
     play: "Play",
     revealHint: "Play the video to reveal",
     notEntered: "Not entered yet",
+    videoLink: "Watch the video",
     deleteKeyPlaceholder: "Delete key",
     deleteConfirm: "Delete",
     deleteTitle: "Delete this post",

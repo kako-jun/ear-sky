@@ -39,6 +39,7 @@ const ja: Messages = {
     play: "再生",
     revealHint: "再生すると表示されます",
     notEntered: "まだ未入力",
+    videoLink: "動画を見る",
     deleteKeyPlaceholder: "削除キー",
     deleteConfirm: "削除",
     deleteTitle: "この投稿を削除",

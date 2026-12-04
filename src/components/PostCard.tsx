@@ -40,6 +40,10 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
   // used to emit "-"). Show an explicit "not entered yet" instead.
   const displayTitle = post.songTitle || (preview ? t.postCard.notEntered : "");
   const displayArtist = post.artistName || (preview ? t.postCard.notEntered : "");
+  // Non-preview cards with an empty song title use the artist as the video
+  // link text; if both are empty, the link gets an aria-label instead so it
+  // never becomes an icon-only link with no accessible name.
+  const linkText = displayTitle || displayArtist;
 
   return (
     <article className="space-y-3">
@@ -56,9 +60,10 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
             : null;
           return href ? (
             <a href={href} target="_blank" rel="noopener noreferrer"
+               aria-label={linkText ? undefined : t.postCard.videoLink}
                className="text-sm text-white/70 font-medium truncate hover:text-white/90 transition-colors flex items-center gap-1.5">
               <PlatformIcon platform={parsed!.platform} size={14} className="shrink-0 text-white/40" />
-              {displayTitle}
+              {linkText}
               <ExternalLink size={11} className="shrink-0 text-white/40" />
             </a>
           ) : (
