@@ -141,6 +141,115 @@ describe("POST /api/posts validation", () => {
   });
 });
 
+function insertedArtistAndSong(db: ReturnType<typeof createDb>) {
+  const [batch] = db.batched;
+  expect(batch).toBeTruthy();
+  const statement = batch.find((s) => s.sql.includes("INSERT INTO posts"));
+  expect(statement).toBeTruthy();
+  // Resolve the bind positions from the INSERT statement's own column list
+  // instead of fixed indices, so a column reorder does not silently break
+  // this helper. Missing columns fail loudly here.
+  // Assumption: the regex below captures the column list with [^)]+, so if
+  // the column list ever contains an expression with parentheses (e.g. a
+  // generated column), it cannot capture the full column list. In that case
+  // parsing fails and this helper throws explicitly instead of guessing.
+  const columnList = /INSERT INTO posts\s*\(([^)]+)\)/.exec(statement!.sql)?.[1];
+  if (!columnList) {
+    throw new Error(`could not parse the column list from INSERT INTO posts SQL: ${statement!.sql}`);
+  }
+  const columns = columnList.split(",").map((column) => column.trim());
+  const artistIndex = columns.indexOf("artist_name");
+  const songIndex = columns.indexOf("song_title");
+  if (artistIndex === -1 || songIndex === -1) {
+    throw new Error(`artist_name / song_title not found in INSERT INTO posts columns: ${columns.join(", ")}`);
+  }
+  return { artistName: statement!.args[artistIndex], songTitle: statement!.args[songIndex] };
+}
+
+describe("POST /api/posts artistName / songTitle handling (#10)", () => {
+  it("B1: accepts empty artistName and songTitle and stores them as empty strings", async () => {
+    const { response, db } = await requestApi("/api/posts", { ...validPost, artistName: "", songTitle: "" });
+
+    expect(response.status).toBe(201);
+    expect(insertedArtistAndSong(db)).toEqual({ artistName: "", songTitle: "" });
+  });
+
+  it("B2: accepts a post with artistName and songTitle omitted and stores empty strings", async () => {
+    const body: Record<string, unknown> = { ...validPost };
+    delete body.artistName;
+    delete body.songTitle;
+    const { response, db } = await requestApi("/api/posts", body);
+
+    expect(response.status).toBe(201);
+    expect(insertedArtistAndSong(db)).toEqual({ artistName: "", songTitle: "" });
+  });
+
+  it("B3: accepts null artistName and songTitle and stores empty strings", async () => {
+    const { response, db } = await requestApi("/api/posts", { ...validPost, artistName: null, songTitle: null });
+
+    expect(response.status).toBe(201);
+    expect(insertedArtistAndSong(db)).toEqual({ artistName: "", songTitle: "" });
+  });
+
+  it("B4: trims whitespace-only artistName and songTitle to empty strings", async () => {
+    const { response, db } = await requestApi("/api/posts", { ...validPost, artistName: "   ", songTitle: "   " });
+
+    expect(response.status).toBe(201);
+    expect(insertedArtistAndSong(db)).toEqual({ artistName: "", songTitle: "" });
+  });
+
+  it("B5: stores 89-character artistName and songTitle without truncation", async () => {
+    const artistName = "a".repeat(89);
+    const songTitle = "b".repeat(89);
+    const { response, db } = await requestApi("/api/posts", { ...validPost, artistName, songTitle });
+
+    expect(response.status).toBe(201);
+    expect(insertedArtistAndSong(db)).toEqual({ artistName, songTitle });
+  });
+
+  it("B6: stores 90-character artistName and songTitle without truncation at the boundary", async () => {
+    const artistName = "a".repeat(90);
+    const songTitle = "b".repeat(90);
+    const { response, db } = await requestApi("/api/posts", { ...validPost, artistName, songTitle });
+
+    expect(response.status).toBe(201);
+    expect(insertedArtistAndSong(db)).toEqual({ artistName, songTitle });
+  });
+
+  it("B7: truncates 91-character artistName and songTitle to 90 characters instead of rejecting", async () => {
+    const { response, db } = await requestApi("/api/posts", {
+      ...validPost,
+      artistName: "a".repeat(91),
+      songTitle: "b".repeat(91),
+    });
+
+    expect(response.status).toBe(201);
+    expect(insertedArtistAndSong(db)).toEqual({
+      artistName: "a".repeat(90),
+      songTitle: "b".repeat(90),
+    });
+  });
+
+  it("B8: stores a literal '-' artistName and songTitle as-is without special handling", async () => {
+    const { response, db } = await requestApi("/api/posts", { ...validPost, artistName: "-", songTitle: "-" });
+
+    expect(response.status).toBe(201);
+    expect(insertedArtistAndSong(db)).toEqual({ artistName: "-", songTitle: "-" });
+  });
+
+  it("B9: still rejects an empty misheardText with 400 even when artistName and songTitle are empty", async () => {
+    const { response } = await requestApi("/api/posts", {
+      ...validPost,
+      artistName: "",
+      songTitle: "",
+      misheardText: "",
+    });
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({ error: "missing required fields" });
+  });
+});
+
 describe("PUT /api/posts/:id/reaction validation", () => {
   it("rejects emoji outside the curated set before touching D1", async () => {
     const db = createDb();

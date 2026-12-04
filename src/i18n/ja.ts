@@ -26,6 +26,8 @@ const ja: Messages = {
     clear: "クリア",
     filterTo: "→ {lang}",
     filterFrom: "{lang} →",
+    filterToHint: "{lang}に聴こえる空耳だけ",
+    filterFromHint: "原曲が{lang}のものだけ",
     filterAll: "すべて",
   },
   fame: {
@@ -36,6 +38,7 @@ const ja: Messages = {
   postCard: {
     play: "再生",
     revealHint: "再生すると表示されます",
+    notEntered: "まだ未入力",
     deleteKeyPlaceholder: "削除キー",
     deleteConfirm: "削除",
     deleteTitle: "この投稿を削除",

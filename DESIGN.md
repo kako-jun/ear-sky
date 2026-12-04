@@ -34,7 +34,7 @@ Tailwind CSS 4 custom theme colors.
 
 ### Text Opacity Scale
 
-White at varying opacity: `/90`, `/70`, `/50`, `/45`, `/40`, `/30`, `/15`, `/10`, `/5`.
+White at varying opacity: `/90`, `/70`, `/60`, `/50`, `/45`, `/40`, `/30`, `/20`, `/15`, `/10`, `/5`.
 
 Body text: `#e0d8e8`. Error: `#ff6b5b` / `red-400`.
 

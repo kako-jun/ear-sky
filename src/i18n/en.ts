@@ -24,6 +24,8 @@ const en = {
     clear: "Clear",
     filterTo: "→ {lang}",
     filterFrom: "{lang} →",
+    filterToHint: "Only mishearings that sound like {lang}",
+    filterFromHint: "Only songs originally in {lang}",
     filterAll: "ALL",
   },
   fame: {
@@ -34,6 +36,7 @@ const en = {
   postCard: {
     play: "Play",
     revealHint: "Play the video to reveal",
+    notEntered: "Not entered yet",
     deleteKeyPlaceholder: "Delete key",
     deleteConfirm: "Delete",
     deleteTitle: "Delete this post",

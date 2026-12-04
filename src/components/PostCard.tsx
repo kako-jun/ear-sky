@@ -36,6 +36,11 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
     }).catch(() => {});
   }, [post.id]);
 
+  // In editor preview, empty artist/title showed a bare "-" (usePostPayload
+  // used to emit "-"). Show an explicit "not entered yet" instead.
+  const displayTitle = post.songTitle || (preview ? t.postCard.notEntered : "");
+  const displayArtist = post.artistName || (preview ? t.postCard.notEntered : "");
+
   return (
     <article className="space-y-3">
       {/* Song title / Artist / Era / Lang */}
@@ -53,15 +58,15 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
             <a href={href} target="_blank" rel="noopener noreferrer"
                className="text-sm text-white/70 font-medium truncate hover:text-white/90 transition-colors flex items-center gap-1.5">
               <PlatformIcon platform={parsed!.platform} size={14} className="shrink-0 text-white/40" />
-              {post.songTitle}
+              {displayTitle}
               <ExternalLink size={11} className="shrink-0 text-white/40" />
             </a>
           ) : (
-            <p className="text-sm text-white/70 font-medium truncate">{post.songTitle}</p>
+            <p className="text-sm text-white/70 font-medium truncate">{displayTitle}</p>
           );
         })()}
         <p className="text-xs text-white/40 truncate">
-          {post.artistName}
+          {displayArtist}
           {post.era && (
             <span className="ml-1.5 text-white/40">({post.era})</span>
           )}
@@ -138,26 +143,26 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
       )}
 
       {/* Meta line — all secondary info in one row */}
-      <div className="flex items-center gap-2 text-[10px] text-white/30 font-mono">
+      <div className="flex items-center gap-2 text-[10px] text-white/40 font-mono">
         {preview ? (
           <span className="inline-block w-16 h-3 bg-white/10 rounded animate-pulse" />
         ) : (
           <button
             onClick={copyId}
-            className="flex items-center gap-0.5 hover:text-white/40 transition-colors"
+            className="flex items-center gap-0.5 hover:text-white/60 transition-colors"
             title={post.id}
           >
             {idCopied ? <Check size={9} /> : <Copy size={9} />}
             {post.id.slice(0, 8)}
           </button>
         )}
-        <span className="text-white/10">|</span>
+        <span className="text-white/20">|</span>
         {preview ? (
           <span className="inline-block w-20 h-3 bg-white/10 rounded animate-pulse" />
         ) : (
           <time dateTime={post.createdAt}>{post.createdAt.slice(0, 10)}</time>
         )}
-        <span className="text-white/10">|</span>
+        <span className="text-white/20">|</span>
         <span className="font-sans">{post.nickname || "Anonymous"}</span>
         {!preview && post.playCount > 0 && (
           <span className="ml-auto flex items-center gap-0.5">
