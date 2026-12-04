@@ -15,14 +15,28 @@ const SITE_NAME = "Ear in the Sky Diamond — イヤスカ";
 
 const I18N = {
   ja: {
-    title: (artist: string, song: string) => `${artist}「${song}」の空耳`,
+    // Build the title from non-empty parts only, so an empty artist/song
+    // never leaves an empty heading like `「」の空耳`. Legacy "-" values
+    // are non-empty and keep the conventional format.
+    title: (artist: string, song: string) => {
+      if (artist && song) return `${artist}「${song}」の空耳`;
+      if (song) return `「${song}」の空耳`;
+      if (artist) return `${artist}の空耳`;
+      return SITE_NAME;
+    },
     description: "この部分、こう聴こえない？ 再生して確かめよう",
     redirect: "リダイレクト中...",
     linkText: "こちら",
     locale: "ja_JP",
   },
   en: {
-    title: (artist: string, song: string) => `Misheard lyrics: ${artist} — "${song}"`,
+    title: (artist: string, song: string) => {
+      if (artist && song) return `Misheard lyrics: ${artist} — "${song}"`;
+      if (song) return `Misheard lyrics: "${song}"`;
+      if (artist) return `Misheard lyrics: ${artist}`;
+      // Both empty: fall back to the site name, same as the ja title.
+      return "Ear in the Sky Diamond";
+    },
     description: "Does this part sound different to you? Play and find out!",
     redirect: "Redirecting...",
     linkText: "Click here",
@@ -67,8 +81,10 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     return Response.redirect(`${SITE_URL}/`, 302);
   }
 
-  const artist = escapeHtml(row.artist_name as string);
-  const song = escapeHtml(row.song_title as string);
+  // Trim before escaping so whitespace-only values count as empty;
+  // escaping itself never introduces or removes whitespace.
+  const artist = escapeHtml(((row.artist_name as string) ?? "").trim());
+  const song = escapeHtml(((row.song_title as string) ?? "").trim());
   const platform = row.platform as string;
   const videoId = row.video_id as string;
 

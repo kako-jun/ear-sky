@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { Pickup, PickupEntry, BanterLine } from "@/types";
-import { useI18n } from "@/i18n";
+import { useI18n, useI18nState } from "@/i18n";
 import { recordPlay, fetchPost } from "@/lib/api";
 import VideoSegment from "@/components/VideoSegment";
 import Reactions from "@/components/Reactions";
@@ -8,6 +8,42 @@ import { Mic, Wine, ChevronDown, ChevronUp, Share2 } from "lucide-react";
 
 function interpolate(template: string, vars: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, key) => String(vars[key] ?? key));
+}
+
+// Build the master's intro from non-empty parts only: each placeholder in
+// the i18n templates is a pre-formatted fragment (with its punctuation), so
+// an empty artist/song/year drops its fragment instead of leaving dangling
+// separators like `by , .` or `「」`. When every part is empty, fall back to
+// a generic intro sentence.
+export function buildPickupIntro(
+  template: string,
+  fallback: string,
+  locale: "ja" | "en",
+  pick: PickupEntry,
+): string {
+  const artistName = pick.artistName.trim();
+  const songTitle = pick.songTitle.trim();
+  const year = pick.year > 0 ? pick.year : 0;
+  if (!artistName && !songTitle && !year) return fallback;
+  if (locale === "ja") {
+    return interpolate(template, {
+      artistPart: artistName ? (year || songTitle ? `${artistName}、` : artistName) : "",
+      yearPart: year ? (songTitle ? `${year}年の` : `${year}年`) : "",
+      songPart: songTitle ? `「${songTitle}」` : "",
+    });
+  }
+  return interpolate(template, {
+    songPart: songTitle ? `"${songTitle}"` : "",
+    artistPart: artistName ? (songTitle ? ` by ${artistName}` : artistName) : "",
+    yearPart: year ? (artistName || songTitle ? `, ${year}` : `${year}`) : "",
+  });
+}
+
+// Build the share title from the misheard text, appending the artist only
+// when it is non-empty (after trimming) so no dangling ` — ` remains.
+export function buildPickupShareTitle(misheardText: string, artistName: string): string {
+  const artist = artistName.trim();
+  return artist ? `"${misheardText}" — ${artist}` : `"${misheardText}"`;
 }
 
 export default function PickupCorner() {
@@ -133,6 +169,7 @@ function PickupContent({ pickup }: { pickup: Pickup }) {
 
 function PickupItem({ pick, index }: { pick: PickupEntry; index: number }) {
   const t = useI18n();
+  const { locale } = useI18nState();
   const [revealed, setRevealed] = useState(false);
   const [copied, setCopied] = useState(false);
   const [postReactions, setPostReactions] = useState<Record<string, number>>({});
@@ -159,7 +196,7 @@ function PickupItem({ pick, index }: { pick: PickupEntry; index: number }) {
     const url = `${window.location.origin}/share/${pick.postId}`;
     if (navigator.share) {
       navigator.share({
-        title: `"${pick.misheardText}" — ${pick.artistName}`,
+        title: buildPickupShareTitle(pick.misheardText, pick.artistName),
         url,
       }).catch(() => {});
     } else {
@@ -170,11 +207,14 @@ function PickupItem({ pick, index }: { pick: PickupEntry; index: number }) {
     }
   };
 
-  const introText = interpolate(index === 0 ? t.pickup.introFirst : t.pickup.intro, {
-    artistName: pick.artistName,
-    songTitle: pick.songTitle,
-    year: pick.year,
-  });
+  const introText = buildPickupIntro(
+    index === 0 ? t.pickup.introFirst : t.pickup.intro,
+    index === 0 ? t.pickup.introFirstFallback : t.pickup.introFallback,
+    // I18nState.locale is a plain string; narrow it here, keeping the
+    // previous fallback behaviour (anything other than "ja" is English).
+    locale === "ja" ? "ja" : "en",
+    pick,
+  );
 
   return (
     <article className="space-y-3">
