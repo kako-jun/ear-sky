@@ -15,7 +15,7 @@ function interpolate(template: string, vars: Record<string, string | number>): s
 // an empty artist/song/year drops its fragment instead of leaving dangling
 // separators like `by , .` or `「」`. When every part is empty, fall back to
 // a generic intro sentence.
-function buildPickupIntro(
+export function buildPickupIntro(
   template: string,
   fallback: string,
   locale: string,
