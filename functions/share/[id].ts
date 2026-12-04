@@ -34,7 +34,8 @@ const I18N = {
       if (artist && song) return `Misheard lyrics: ${artist} — "${song}"`;
       if (song) return `Misheard lyrics: "${song}"`;
       if (artist) return `Misheard lyrics: ${artist}`;
-      return "Misheard lyrics";
+      // Both empty: fall back to the site name, same as the ja title.
+      return "Ear in the Sky Diamond";
     },
     description: "Does this part sound different to you? Play and find out!",
     redirect: "Redirecting...",
