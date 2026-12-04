@@ -96,8 +96,10 @@ const ja: Messages = {
     updated: "更新",
     closing: "また来月、カウンターで",
     copied: "リンクをコピーしました！",
-    introFirst: "まずは{artistName}、{year}年の「{songTitle}」です。",
-    intro: "続いては{artistName}、{year}年の「{songTitle}」です。",
+    introFirst: "まずは{artistPart}{yearPart}{songPart}です。",
+    intro: "続いては{artistPart}{yearPart}{songPart}です。",
+    introFirstFallback: "まずはこちらの曲です。",
+    introFallback: "続いてはこちらの曲です。",
     watchVideo: "動画を見る",
   },
   footer: {

@@ -94,8 +94,10 @@ const en = {
     updated: "Updated",
     closing: "See you next month at the counter",
     copied: "Link copied!",
-    introFirst: 'First up: "{songTitle}" by {artistName}, {year}.',
-    intro: 'Next up: "{songTitle}" by {artistName}, {year}.',
+    introFirst: "First up: {songPart}{artistPart}{yearPart}.",
+    intro: "Next up: {songPart}{artistPart}{yearPart}.",
+    introFirstFallback: "First up: this track.",
+    introFallback: "Next up: this track.",
     watchVideo: "Watch the video",
   },
   footer: {
