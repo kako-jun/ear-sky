@@ -149,6 +149,10 @@ function insertedArtistAndSong(db: ReturnType<typeof createDb>) {
   // Resolve the bind positions from the INSERT statement's own column list
   // instead of fixed indices, so a column reorder does not silently break
   // this helper. Missing columns fail loudly here.
+  // Assumption: the regex below captures the column list with [^)]+, so if
+  // the column list ever contains an expression with parentheses (e.g. a
+  // generated column), it cannot capture the full column list. In that case
+  // parsing fails and this helper throws explicitly instead of guessing.
   const columnList = /INSERT INTO posts\s*\(([^)]+)\)/.exec(statement!.sql)?.[1];
   if (!columnList) {
     throw new Error(`could not parse the column list from INSERT INTO posts SQL: ${statement!.sql}`);
