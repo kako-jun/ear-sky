@@ -605,6 +605,57 @@ try {
     passed.push("F-5");
   }
 
+  // S-1 / S-2: native share from a post card and from a pickup carries the
+  // #空耳 hashtag in `text` and leaves the /share/:id URL untouched.
+  {
+    const post = makePost();
+    const pickup = {
+      id: "2099-01",
+      title: "テストピックアップ",
+      publishedAt: "2099-01-01",
+      picks: [makePick({ postId: post.id })],
+    };
+    await runScenario(browser, { locale: "ja", posts: [post], pickup }, async (page) => {
+    await page.addInitScript(() => {
+      window.__shared = [];
+      navigator.share = async (data) => { window.__shared.push(data); };
+    });
+    // The pickup's share button only appears once playback passes the last
+    // cue, so stand in a YouTube player that reports exactly that.
+    await page.route(/youtube\.com\/iframe_api/, (route) =>
+      route.fulfill({ status: 200, contentType: "application/javascript", body: `
+        window.YT = { PlayerState: { PLAYING: 1 }, Player: class {
+          constructor(id, o) { setTimeout(() => o.events.onStateChange({ data: 1 }), 0); }
+          getCurrentTime() { return 100; } getDuration() { return 200; }
+          seekTo() {} playVideo() {} pauseVideo() {} destroy() {}
+        } };
+        window.onYouTubeIframeAPIReady();` }));
+    await page.route(`**/api/posts/${post.id}`, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ post }) }));
+    await gotoFeed(page);
+    await feedCard(page, post);
+    // The card's share button sits beside its <article> in the #post-… wrapper;
+    // the pickup's sits inside the pickup <article> (the one with the avatar row).
+    const pickupArticle = page.locator('xpath=//article[div/div[1][@aria-hidden="true"]]');
+    const play = pickupArticle.getByRole("button", { name: /再生/ });
+    await play.waitFor({ state: "visible", timeout: 30_000 });
+    await play.evaluate((el) => el.click());
+    const buttons = [
+      page.locator(`#post-${post.id}`).getByRole("button", { name: "シェア" }),
+      pickupArticle.getByRole("button", { name: "シェア" }),
+    ];
+    for (const [i, button] of buttons.entries()) {
+      await button.waitFor({ state: "visible", timeout: 30_000 });
+      await button.evaluate((el) => el.click());
+      const shared = await page.evaluate(() => window.__shared);
+      assertEqual(shared.length, i + 1, `S-${i + 1}: navigator.share call count`);
+      assertEqual(shared[i].text, "#空耳", `S-${i + 1}: share text`);
+      assert(shared[i].url.endsWith(`/share/${post.id}`), `S-${i + 1}: share url ${shared[i].url}`);
+    }
+    });
+    passed.push("S-1", "S-2");
+  }
+
   console.log(`PostCard DOM check passed (${passed.join(", ")}); D-9 error-free in every scenario`);
 } finally {
   if (browser) await browser.close();

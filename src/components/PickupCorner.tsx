@@ -197,6 +197,7 @@ function PickupItem({ pick, index }: { pick: PickupEntry; index: number }) {
     if (navigator.share) {
       navigator.share({
         title: buildPickupShareTitle(pick.misheardText, pick.artistName),
+        text: "#空耳",
         url,
       }).catch(() => {});
     } else {
