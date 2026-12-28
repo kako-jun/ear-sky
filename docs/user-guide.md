@@ -64,7 +64,7 @@ The post form is a step-by-step wizard:
 
 ## Sharing
 
-- Tap **Share** on any post to copy the URL (or use native share)
+- Tap **Share** on any post to copy the URL (or use native share, which adds the `#空耳` hashtag to the shared text)
 - When shared to social media, the post shows a preview with the song info
 - Opening the link scrolls to that post
 

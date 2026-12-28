@@ -135,7 +135,7 @@ The header uses `position: fixed` (not sticky) with a spacer div measured once o
 
 - Monthly JSONs in `public/pickups/` (generated locally → git commit → deploy)
 - Master (wine icon, blue) introduces songs → video plays → cue reveal triggers banter
-- Share URL: `/share/${pick.postId}` (OGP-compatible)
+- Share URL: `/share/${pick.postId}` (OGP-compatible). Native share passes `text: "#空耳"` (also on post cards); the clipboard fallback copies the URL only
 - Cue fallback: synthesizes single cue from `misheardText/startSec/endSec` when `cues` is absent
 
 ## PostEditor

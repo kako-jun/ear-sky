@@ -218,7 +218,7 @@ function AppInner() {
   const handleShare = useCallback((postId: string) => {
     const url = `${window.location.origin}/share/${postId}`;
     if (navigator.share) {
-      navigator.share({ title: "Ear in the Sky Diamond", url }).catch(() => {});
+      navigator.share({ title: "Ear in the Sky Diamond", text: "#空耳", url }).catch(() => {});
     } else {
       navigator.clipboard.writeText(url).then(
         () => showToast(t.toast.urlCopied),
