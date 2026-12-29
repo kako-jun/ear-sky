@@ -23,9 +23,13 @@ async function waitForServer(process) {
   throw new Error(`Vite preview did not start at ${baseUrl}`);
 }
 
+// Spawn vite's entry point directly (not via npx) so the ChildProcess PID
+// is the preview server itself and preview.kill() in the finally block
+// reliably stops exactly the process this script started.
+const viteEntry = new URL("../node_modules/vite/bin/vite.js", import.meta.url).pathname;
 const preview = spawn(
-  "npx",
-  ["vite", "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
+  process.execPath,
+  [viteEntry, "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
   { stdio: "inherit" },
 );
 
