@@ -245,3 +245,22 @@ UNIQUE(post_id, tag). 10 valid tags: anime/game/vocaloid/movie/drama/cm/rock/pop
 - Icon: Copilot cloud-cat-ear mascot
 - `prefers-reduced-motion` supported
 - Mobile: `100lvh` prevents address bar jitter
+- Sound motifs (Issue #24): the theme is DJ sound/voices flowing through the
+  neon night. Shared components in `src/components/motifs/` — `WaveformDivider`
+  (static pink×cyan waveform replacing the plain hairlines under the header
+  subtitle, above the feed, and at the top of the footer), `EqualizerBars`
+  (shown only while a post is playing; the one moving motif on list screens),
+  `WaveformLoader` (replaces the generic spinner in VideoSegment). The EQ is
+  driven by a dedicated `isPlaying` state in VideoSegment (players report
+  pause/end via `onPaused`), so it hides the moment playback pauses or ends.
+  Section headings carry one small note/speaker icon each (Mic on Pickup, Music2 on
+  the feed, Speaker on Hall of Fame), an active subtitle cue gets a small ♪
+  at its left edge, and the empty state has notes drifting around the icon.
+  Guardrail: at most one moving + one quiet motif per screen; every motif
+  animation freezes static under `prefers-reduced-motion`. Counting
+  convention (confirmed in the PR #27 review): the guardrail is counted per
+  motif kind in the viewport — the shared chrome (header/footer waveform
+  hairlines, one heading icon per section) counts as the one quiet motif,
+  and the playing card's EQ (or a loading card's WaveformLoader) is the one
+  moving motif. Each placement replaces an existing divider/icon/spinner
+  rather than adding a new decorative frame.

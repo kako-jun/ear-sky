@@ -20,6 +20,7 @@ interface Props {
   endSec: number;
   onTimeUpdate?: (currentTime: number) => void;
   onPlaying?: () => void;
+  onPaused?: () => void;
   onSegmentEnd?: () => void;
   onReady?: () => void;
   /** Editor preview: VideoSegment owns segment-end detection (#20). */
@@ -83,6 +84,7 @@ const SoundCloudPlayer = forwardRef<SoundCloudPlayerHandle, Props>(function Soun
   endSec,
   onTimeUpdate,
   onPlaying,
+  onPaused,
   onSegmentEnd,
   onReady,
   suppressSegmentEnd = false,
@@ -96,6 +98,8 @@ const SoundCloudPlayer = forwardRef<SoundCloudPlayerHandle, Props>(function Soun
   onTimeUpdateRef.current = onTimeUpdate;
   const onPlayingRef = useRef(onPlaying);
   onPlayingRef.current = onPlaying;
+  const onPausedRef = useRef(onPaused);
+  onPausedRef.current = onPaused;
   const onSegmentEndRef = useRef(onSegmentEnd);
   onSegmentEndRef.current = onSegmentEnd;
   const onReadyRef = useRef(onReady);
@@ -186,6 +190,14 @@ const SoundCloudPlayer = forwardRef<SoundCloudPlayerHandle, Props>(function Soun
 
       widget.bind(window.SC.Widget.Events.PLAY, () => {
         onPlayingRef.current?.();
+      });
+
+      widget.bind(window.SC.Widget.Events.PAUSE, () => {
+        onPausedRef.current?.();
+      });
+
+      widget.bind(window.SC.Widget.Events.FINISH, () => {
+        onPausedRef.current?.();
       });
 
       widget.bind(window.SC.Widget.Events.PLAY_PROGRESS, (data) => {

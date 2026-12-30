@@ -22,6 +22,7 @@ interface Props {
   endSec: number;
   onTimeUpdate?: (currentTime: number) => void;
   onPlaying?: () => void;
+  onPaused?: () => void;
   onSegmentEnd?: () => void;
   /** Fired once with the video thumbnail URL from loadComplete. */
   onThumbnail?: (url: string) => void;
@@ -67,6 +68,7 @@ const NiconicoPlayer = forwardRef<NiconicoPlayerHandle, Props>(function Niconico
   endSec,
   onTimeUpdate,
   onPlaying,
+  onPaused,
   onSegmentEnd,
   onThumbnail,
   onReady,
@@ -83,6 +85,9 @@ const NiconicoPlayer = forwardRef<NiconicoPlayerHandle, Props>(function Niconico
 
   const onPlayingRef = useRef(onPlaying);
   onPlayingRef.current = onPlaying;
+  const onPausedRef = useRef(onPaused);
+  onPausedRef.current = onPaused;
+  const pausedRef = useRef(false);
   const onSegmentEndRef = useRef(onSegmentEnd);
   onSegmentEndRef.current = onSegmentEnd;
   const onTimeUpdateRef = useRef(onTimeUpdate);
@@ -137,6 +142,7 @@ const NiconicoPlayer = forwardRef<NiconicoPlayerHandle, Props>(function Niconico
       }
       endedRef.current = false;
       startedRef.current = false;
+      pausedRef.current = false;
       setShowHint(false);
       // seek is milliseconds; from= already head-starts the first play but a
       // redundant seek is harmless and is required for replay.
@@ -201,7 +207,18 @@ const NiconicoPlayer = forwardRef<NiconicoPlayerHandle, Props>(function Niconico
             if (!startedRef.current) {
               startedRef.current = true;
               onPlayingRef.current?.();
+            } else if (pausedRef.current) {
+              // Resume after a pause: re-signal playing (same behaviour as
+              // the YouTube / SoundCloud players, whose play events re-fire).
+              pausedRef.current = false;
+              onPlayingRef.current?.();
             }
+          } else if (typeof s === "number" && startedRef.current && !pausedRef.current) {
+            // Any non-playing status after playback started (pause / stop /
+            // end) means the embed is no longer playing. De-duped via
+            // pausedRef so consecutive non-playing statuses fire once.
+            pausedRef.current = true;
+            onPausedRef.current?.();
           }
           break;
         }

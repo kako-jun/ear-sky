@@ -7,7 +7,9 @@ import YouTubePlayer, { YouTubePlayerHandle, preloadYTApi } from "./YouTubePlaye
 import NiconicoPlayer, { NiconicoPlayerHandle } from "./NiconicoPlayer";
 import SoundCloudPlayer, { SoundCloudPlayerHandle } from "./SoundCloudPlayer";
 import Subtitle from "./Subtitle";
-import { Play, Loader2 } from "lucide-react";
+import { Play } from "lucide-react";
+import WaveformLoader from "./motifs/WaveformLoader";
+import EqualizerBars from "./motifs/EqualizerBars";
 
 /** Imperative surface the cue editor uses to drive the preview player (#20). */
 export interface PreviewPlayerControl {
@@ -71,10 +73,18 @@ export default function VideoSegment({
   const [currentTime, setCurrentTime] = useState(0);
   const [expanded, setExpanded] = useState(autoExpand);
   const [hasPlayed, setHasPlayed] = useState(false);
+  // True only while actually playing (false when paused / ended). Used
+  // solely for the EqualizerBars visibility — hasPlayed keeps its own
+  // semantics for cues and the loading overlay.
+  const [isPlaying, setIsPlaying] = useState(false);
   const [nicoVisible, setNicoVisible] = useState(autoExpand);
   const [nicoReady, setNicoReady] = useState(false);
   const [nicoThumbnail, setNicoThumbnail] = useState<string | null>(null);
   const cueReachedRef = useRef(false);
+  // onPlay (play-count reporting) must fire once per segment play-through,
+  // not on every pause/resume: players re-fire onPlaying when resuming.
+  // Reset in handleSegmentEnd so a fresh replay counts again.
+  const playCountedRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const currentTimeRef = useRef(0);
   const activeRangeRef = useRef<{ start: number; end: number; cueIndex?: number } | null>(null);
@@ -199,6 +209,7 @@ export default function VideoSegment({
 
   const handlePlaying = useCallback(() => {
     setHasPlayed(true);
+    setIsPlaying(true);
     reportDuration();
     // Re-apply the slow-playback state: toggling 0.5x before the YouTube
     // player existed was a no-op, so apply it once playback starts (#20).
@@ -208,7 +219,12 @@ export default function VideoSegment({
       pendingSeekRef.current = null;
       seekActivePlayer(sec);
     }
-    onPlay?.();
+    // onPlay (play-count reporting) fires once per segment play-through,
+    // not on every pause/resume re-fire (#24 review F1).
+    if (!playCountedRef.current) {
+      playCountedRef.current = true;
+      onPlay?.();
+    }
   }, [onPlay, reportDuration, seekActivePlayer]);
 
   // Editor control surface (P1/P3/P4/P6): one shape for every platform.
@@ -271,6 +287,10 @@ export default function VideoSegment({
     };
   });
 
+  const handlePaused = useCallback(() => {
+    setIsPlaying(false);
+  }, []);
+
   const handleSegmentEnd = useCallback(() => {
     if (editorPreviewRef.current) {
       // Editing: stay mounted and paused at the end so play()/playRange()
@@ -283,7 +303,9 @@ export default function VideoSegment({
     setExpanded(false);
     setCurrentTime(0);
     setHasPlayed(false);
+    setIsPlaying(false);
     cueReachedRef.current = false;
+    playCountedRef.current = false;
     // Niconico: the iframe stays mounted; pause is sent by the player itself.
   }, []);
 
@@ -309,6 +331,7 @@ export default function VideoSegment({
     endSec,
     onTimeUpdate: handleTimeUpdate,
     onPlaying: handlePlaying,
+    onPaused: handlePaused,
     onSegmentEnd: handleSegmentEnd,
     // Editor preview: VideoSegment owns segment-end detection exclusively.
     suppressSegmentEnd: editorPreview,
@@ -327,6 +350,11 @@ export default function VideoSegment({
             {...playerProps}
           />
           {expanded && <Subtitle cues={activeCues} currentTime={currentTime} />}
+          {isPlaying && (
+            <div className="absolute top-2 right-2 z-20 pointer-events-none bg-black/40 rounded-md px-1.5 py-1">
+              <EqualizerBars />
+            </div>
+          )}
           {/* Show the unified Play button whenever playback has not started yet.
               This is decoupled from `expanded`: a deep-linked (autoExpand) Niconico
               card is expanded from the start but still needs the button so the
@@ -351,7 +379,7 @@ export default function VideoSegment({
                 <div className="w-full h-full bg-black/30 rounded-lg" />
               )}
               <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center gap-1 text-white/80 rounded-lg">
-                {nicoReady ? <Play size={36} /> : <Loader2 size={36} className="animate-spin" />}
+                {nicoReady ? <Play size={36} /> : <WaveformLoader />}
                 <span className="text-xs text-white/60">
                   {formatTime(startSec)} 〜 {formatTime(endSec)}
                 </span>
@@ -373,13 +401,19 @@ export default function VideoSegment({
 
           {!hasPlayed && (
             <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/40 rounded-lg pointer-events-none">
-              <Loader2 size={36} className="animate-spin text-white/70" />
+              <WaveformLoader />
+            </div>
+          )}
+
+          {isPlaying && (
+            <div className="absolute top-2 right-2 z-20 pointer-events-none bg-black/40 rounded-md px-1.5 py-1">
+              <EqualizerBars />
             </div>
           )}
 
           {hasPlayed && (
             <div
-              onClick={stoppable ? () => setExpanded(false) : undefined}
+              onClick={stoppable ? () => { setExpanded(false); setIsPlaying(false); setHasPlayed(false); setCurrentTime(0); playCountedRef.current = false; cueReachedRef.current = false; } : undefined}
               className={`absolute inset-0 z-10 rounded-lg ${stoppable ? "cursor-pointer" : ""}`}
               role={stoppable ? "button" : undefined}
               aria-label={stoppable ? "Stop" : undefined}

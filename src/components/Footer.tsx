@@ -1,13 +1,14 @@
 import { useI18n } from "@/i18n";
 import { Heart, ExternalLink } from "lucide-react";
+import WaveformDivider from "@/components/motifs/WaveformDivider";
 
 export default function Footer() {
   const t = useI18n();
 
   return (
     <footer className="text-center text-xs text-white/30 py-12 px-4 space-y-4">
-      {/* Neon pink divider */}
-      <div className="mx-auto max-w-xs h-px bg-gradient-to-r from-transparent via-neon-pink/40 to-transparent mb-6" aria-hidden="true" />
+      {/* Waveform divider (sound motif, Issue #24) — quiet/static */}
+      <WaveformDivider className="mx-auto block w-full max-w-xs h-3 mb-6" />
 
       <p className="text-white/40 font-bold tracking-wider">{t.footer.siteName}</p>
       {t.footer.siteAlias && (

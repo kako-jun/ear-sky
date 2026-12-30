@@ -105,6 +105,40 @@ select option {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* === Sound motifs (Issue #24) === */
+
+/* Equalizer bars — scaleY only, frozen static under reduced-motion */
+.eq-bar {
+  transform-origin: bottom;
+  animation: eq-bounce 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes eq-bounce {
+  from { transform: scaleY(0.3); }
+  to { transform: scaleY(1); }
+}
+
+/* Waveform loader bars — undulate around the centre line */
+.wave-loader-bar {
+  transform-origin: center;
+  animation: wave-undulate 1s ease-in-out infinite;
+}
+
+@keyframes wave-undulate {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+/* Empty-state notes drifting gently around the icon */
+.animate-motif-float {
+  animation: motif-float 5s ease-in-out infinite;
+}
+
+@keyframes motif-float {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(-6px) rotate(6deg); }
+}
+
 /* Emoji picker popover */
 .emoji-picker {
   position: absolute;
@@ -160,6 +194,11 @@ select option {
 
   .neon-text, .neon-text-blue {
     text-shadow: none;
+  }
+
+  /* Sound motifs: freeze at a static pose instead of animating */
+  .eq-bar, .wave-loader-bar, .animate-motif-float {
+    animation: none;
   }
 
   .subtitle-fill {

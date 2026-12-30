@@ -92,9 +92,18 @@ export default function Subtitle({ cues, currentTime }: Props) {
         WebkitBackdropFilter: `blur(${12 * backdropOpacity}px)`,
       }}
     >
+      {activeCue && (
+        <span
+          aria-hidden="true"
+          className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-neon-yellow text-lg leading-none pointer-events-none transition-opacity duration-300"
+          style={{ opacity: backdropOpacity * 0.55 }}
+        >
+          &#9834;
+        </span>
+      )}
       <p
         ref={textRef}
-        className="font-black tracking-wider relative"
+        className="font-black tracking-wider relative px-6"
         style={{
           fontSize: `${fontSize}rem`,
           background: "linear-gradient(90deg, #fff 0%, #fff 49%, rgba(255,255,255,0.5) 50%, transparent 51%, transparent 100%)",
