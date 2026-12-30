@@ -171,8 +171,10 @@ function PickupContent({ pickup }: { pickup: Pickup }) {
 function PickupItem({ pick, index }: { pick: PickupEntry; index: number }) {
   const t = useI18n();
   // Playback focus (#24): same claim/recede behaviour as a regular post.
+  // The index keeps the key unique even for duplicate unlinked entries
+  // that share one videoUrl.
   const { isDimmed, reportPlaying } = usePlaybackFocus(
-    `pickup:${pick.postId ?? pick.videoUrl}`,
+    `pickup:${pick.postId ?? `${pick.videoUrl}#${index}`}`,
   );
   const { locale } = useI18nState();
   const [revealed, setRevealed] = useState(false);

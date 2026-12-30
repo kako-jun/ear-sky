@@ -259,7 +259,7 @@ function AppInner() {
               role="tab"
               aria-selected={tab === key}
               onClick={() => setTab(key)}
-              className={`flex-1 py-3 text-sm font-bold transition-[color,border-color,transform] duration-200 ease-premium active:scale-[0.97] flex items-center justify-center gap-1 whitespace-nowrap
+              className={`flex-1 py-3 text-sm font-bold transition-[color,border-color,transform,scale] duration-200 ease-premium active:scale-[0.97] flex items-center justify-center gap-1 whitespace-nowrap
                 focus-visible:outline-2 focus-visible:outline-neon-blue focus-visible:outline-offset-[-2px]
                 ${tab === key
                   ? "text-neon-pink border-b-2 border-neon-pink"

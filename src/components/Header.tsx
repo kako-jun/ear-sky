@@ -50,7 +50,7 @@ export default function Header({ shrunk }: { shrunk: boolean }) {
         onClick={cycleLocale}
         className={`absolute right-3 flex items-center gap-1 px-2 py-1 rounded
                    text-xs text-white/40 hover:text-white/70 hover:bg-white/5
-                   transition-[top,transform] duration-300 ease-premium active:scale-[0.97]
+                   transition-[top,transform,scale] duration-300 ease-premium active:scale-[0.97]
                    focus-visible:outline-2 focus-visible:outline-neon-blue
                    ${shrunk ? "top-1.5" : "top-3"}`}
         aria-label="Switch language"
@@ -72,7 +72,7 @@ export default function Header({ shrunk }: { shrunk: boolean }) {
         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
         className={`inline-block max-w-full min-w-0 cursor-pointer
                    hover:opacity-80
-                   transition-[margin,opacity,transform] duration-300 ease-premium active:scale-[0.99]
+                   transition-[margin,opacity,transform,scale] duration-300 ease-premium active:scale-[0.99]
                    focus-visible:outline-2 focus-visible:outline-neon-blue focus-visible:outline-offset-2
                    ${shrunk ? "mb-0" : "mb-2"}`}
       >

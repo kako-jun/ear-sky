@@ -37,7 +37,8 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
   const [deleted, setDeleted] = useState(false);
   // Playback focus (#24): recede while another post plays. The editor
   // preview never claims or receives focus.
-  const { isDimmed, reportPlaying } = usePlaybackFocus(post.id);
+  const { isDimmed: focusDimmed, reportPlaying } = usePlaybackFocus(post.id);
+  const isDimmed = !preview && !editorPreview && focusDimmed;
 
   const copyId = useCallback(() => {
     navigator.clipboard.writeText(post.id).then(() => {
