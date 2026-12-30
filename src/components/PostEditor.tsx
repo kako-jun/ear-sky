@@ -164,7 +164,7 @@ export default function PostEditor({ onPublished, initialDraftId }: Props) {
         <PostCard post={previewPost} preview />
       )}
 
-      {parsed && (
+      {parsed && parsed.platform !== "other" && (
         <SongInfoSection
           t={t}
           locale={locale}
@@ -183,7 +183,7 @@ export default function PostEditor({ onPublished, initialDraftId }: Props) {
         />
       )}
 
-      {parsed && (
+      {parsed && parsed.platform !== "other" && (
         <SubtitleSection
           t={t}
           cues={cues}
@@ -207,7 +207,7 @@ export default function PostEditor({ onPublished, initialDraftId }: Props) {
 
       <EditorActions
         t={t}
-        canSave={parsed !== null}
+        canSave={parsed !== null && parsed.platform !== "other"}
         canSubmit={canSubmit}
         submitting={submitting}
         savedMsg={savedMsg}

@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { handle } from "hono/cloudflare-pages";
 import {
+  CREATABLE_PLATFORMS,
   CURATED_EMOJI_SET,
   MAX_ERA,
   MAX_NAME,
@@ -268,6 +269,13 @@ app.post("/posts", async (c) => {
     return c.json({ error: "invalid platform" }, 400);
   }
 
+  // "other" is a known platform for legacy read/display paths, but new
+  // posts are not accepted for it: it has no player API, so timed
+  // subtitle playback is impossible (Issues #17, #19).
+  if (!(CREATABLE_PLATFORMS as readonly string[]).includes(platform)) {
+    return c.json({ error: "unsupported platform" }, 400);
+  }
+
   // Validate URL (XSS prevention)
   const safeUrl = sanitizeUrl(videoUrl);
   if (!safeUrl) {
@@ -275,7 +283,7 @@ app.post("/posts", async (c) => {
   }
 
   // Validate video ID for URL-based platforms
-  if (platform === "other" || platform === "soundcloud") {
+  if (platform === "soundcloud") {
     const safeVideoId = sanitizeUrl(videoId);
     if (!safeVideoId) return c.json({ error: "invalid video URL" }, 400);
   }
@@ -302,7 +310,7 @@ app.post("/posts", async (c) => {
       id,
       truncate(safeUrl, MAX_URL),
       platform,
-      truncate((platform === "other" || platform === "soundcloud") ? (sanitizeUrl(videoId) ?? videoId) : videoId, MAX_URL),
+      truncate(platform === "soundcloud" ? (sanitizeUrl(videoId) ?? videoId) : videoId, MAX_URL),
       start,
       end,
       truncate(String(misheardText).trim(), MAX_TEXT),

@@ -73,3 +73,22 @@ describe("i18n messages for #12 video link label and pickup intro templates", ()
     }
   });
 });
+
+describe("i18n messages for #19 unsupported-platform notice", () => {
+  it("editor.urlUnsupported is non-empty with no placeholder in both en and ja", () => {
+    for (const messages of [en, ja]) {
+      expect(messages.editor.urlUnsupported.trim().length).toBeGreaterThan(0);
+      expect(messages.editor.urlUnsupported).not.toContain("{");
+      expect(messages.editor.urlUnsupported).not.toContain("}");
+    }
+  });
+
+  it("editor.urlUnsupported names the supported platforms in both en and ja", () => {
+    expect(en.editor.urlUnsupported).toContain("YouTube");
+    expect(en.editor.urlUnsupported).toContain("niconico");
+    expect(en.editor.urlUnsupported).toContain("SoundCloud");
+    expect(ja.editor.urlUnsupported).toContain("YouTube");
+    expect(ja.editor.urlUnsupported).toContain("ニコニコ");
+    expect(ja.editor.urlUnsupported).toContain("SoundCloud");
+  });
+});

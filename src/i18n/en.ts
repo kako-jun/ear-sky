@@ -52,6 +52,7 @@ const en = {
     urlLabel: "Video URL",
     urlPlaceholder: "YouTube / niconico / SoundCloud URL",
     urlInvalid: "Please enter a valid URL",
+    urlUnsupported: "This URL is not supported. Only YouTube, niconico, and SoundCloud URLs can be posted.",
     sourceLangLabel: "Original language",
     targetLangLabel: "Sounds like",
     misheardLabel: "Sounds like this!",
