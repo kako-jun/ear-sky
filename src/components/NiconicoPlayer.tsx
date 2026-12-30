@@ -1,6 +1,7 @@
 import { useRef, useEffect, useState, forwardRef, useImperativeHandle } from "react";
 import { useI18n } from "@/i18n";
 import { getNiconicoEmbedUrl, getNiconicoWatchUrl, NICO_EMBED_ORIGIN } from "@/lib/niconico";
+import { playerShouldEndSegment } from "@/lib/cueTiming";
 
 const PRE_MARGIN = 5;
 const POST_MARGIN = 0.3;
@@ -10,6 +11,9 @@ const HINT_AUTO_HIDE_MS = 6000;
 export interface NiconicoPlayerHandle {
   /** Send seek + play to the embed (must be called inside a user-activation handler). */
   play: () => void;
+  playAt: (sec: number) => void;
+  pause: () => void;
+  seekTo: (sec: number) => void;
 }
 
 interface Props {
@@ -23,6 +27,8 @@ interface Props {
   /** Fired once with the video thumbnail URL from loadComplete. */
   onThumbnail?: (url: string) => void;
   onReady?: () => void;
+  /** Editor preview: VideoSegment owns segment-end detection (#20). */
+  suppressSegmentEnd?: boolean;
 }
 
 /**
@@ -66,6 +72,7 @@ const NiconicoPlayer = forwardRef<NiconicoPlayerHandle, Props>(function Niconico
   onSegmentEnd,
   onThumbnail,
   onReady,
+  suppressSegmentEnd = false,
 }, ref) {
   const t = useI18n();
 
@@ -89,6 +96,12 @@ const NiconicoPlayer = forwardRef<NiconicoPlayerHandle, Props>(function Niconico
   onThumbnailRef.current = onThumbnail;
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
+  const suppressRef = useRef(suppressSegmentEnd);
+  suppressRef.current = suppressSegmentEnd;
+  // jsapi messages sent before loadComplete are silently dropped, so an
+  // editor seek/play requested early is queued and flushed then (#20).
+  const readyRef = useRef(false);
+  const pendingRef = useRef<{ seekSec: number; play: boolean } | null>(null);
 
   const [error, setError] = useState(false);
   const [showHint, setShowHint] = useState(false);
@@ -110,7 +123,23 @@ const NiconicoPlayer = forwardRef<NiconicoPlayerHandle, Props>(function Niconico
   };
 
   useImperativeHandle(ref, () => ({
+    pause: () => {
+      if (pendingRef.current) pendingRef.current = { ...pendingRef.current, play: false };
+      sendToNico("pause");
+    },
+    seekTo: (sec: number) => {
+      endedRef.current = false;
+      if (!readyRef.current) {
+        pendingRef.current = { seekSec: sec, play: pendingRef.current?.play ?? false };
+        return;
+      }
+      sendToNico("seek", { time: Math.floor(sec * 1000) });
+    },
     play: () => {
+      if (!readyRef.current) {
+        pendingRef.current = { seekSec: playStart, play: true };
+        return;
+      }
       endedRef.current = false;
       startedRef.current = false;
       pausedRef.current = false;
@@ -127,6 +156,23 @@ const NiconicoPlayer = forwardRef<NiconicoPlayerHandle, Props>(function Niconico
         hintHideTimerRef.current = setTimeout(() => setShowHint(false), HINT_AUTO_HIDE_MS);
       }, AUTOPLAY_FALLBACK_MS);
     },
+    playAt: (sec: number) => {
+      if (!readyRef.current) {
+        pendingRef.current = { seekSec: sec, play: true };
+        return;
+      }
+      endedRef.current = false;
+      startedRef.current = false;
+      setShowHint(false);
+      sendToNico("seek", { time: Math.floor(sec * 1000) });
+      sendToNico("play");
+      if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+      if (hintHideTimerRef.current) clearTimeout(hintHideTimerRef.current);
+      fallbackTimerRef.current = setTimeout(() => {
+        setShowHint(true);
+        hintHideTimerRef.current = setTimeout(() => setShowHint(false), HINT_AUTO_HIDE_MS);
+      }, AUTOPLAY_FALLBACK_MS);
+    },
   }), [playStart]);
 
   // --- receive ---
@@ -137,6 +183,14 @@ const NiconicoPlayer = forwardRef<NiconicoPlayerHandle, Props>(function Niconico
       if (!d || d.playerId !== playerId) return;
       switch (d.eventName) {
         case "loadComplete": {
+          readyRef.current = true;
+          const pending = pendingRef.current;
+          pendingRef.current = null;
+          if (pending) {
+            endedRef.current = false;
+            sendToNico("seek", { time: Math.floor(pending.seekSec * 1000) });
+            if (pending.play) sendToNico("play");
+          }
           const url = (d.data as LoadCompleteData)?.videoInfo?.thumbnailUrl;
           if (url && !thumbSentRef.current) {
             thumbSentRef.current = true;
@@ -176,7 +230,9 @@ const NiconicoPlayer = forwardRef<NiconicoPlayerHandle, Props>(function Niconico
           if (endedRef.current) break;
           const sec = ct / 1000;
           onTimeUpdateRef.current?.(sec);
-          if (sec >= playEnd) {
+          // Editor mode: the parent owns end detection via onTimeUpdate;
+          // pausing here in the same tick would undo its loop seek (#20).
+          if (sec >= playEnd && playerShouldEndSegment(suppressRef.current, endedRef.current)) {
             endedRef.current = true;
             sendToNico("pause");
             onSegmentEndRef.current?.();

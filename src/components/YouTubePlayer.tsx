@@ -1,5 +1,6 @@
 import { useEffect, useRef, useCallback, useState, useImperativeHandle, forwardRef } from "react";
 import { useI18n } from "@/i18n";
+import { playerShouldEndSegment } from "@/lib/cueTiming";
 
 declare global {
   interface Window {
@@ -15,6 +16,9 @@ export interface YouTubePlayerHandle {
   seekTo: (sec: number) => void;
   getDuration: () => number;
   play: () => void;
+  playAt: (sec: number) => void;
+  pause: () => void;
+  setPlaybackRate: (rate: number) => void;
 }
 
 interface Props {
@@ -26,6 +30,8 @@ interface Props {
   onPaused?: () => void;
   onSegmentEnd?: () => void;
   onReady?: () => void;
+  /** Editor preview: VideoSegment owns segment-end detection (#20). */
+  suppressSegmentEnd?: boolean;
 }
 
 let apiLoaded = false;
@@ -64,6 +70,7 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(function YouTubePla
   onPaused,
   onSegmentEnd,
   onReady,
+  suppressSegmentEnd = false,
 }, ref) {
   const t = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -83,6 +90,8 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(function YouTubePla
   onReadyRef.current = onReady;
   const endSecRef = useRef(endSec);
   endSecRef.current = endSec;
+  const suppressRef = useRef(suppressSegmentEnd);
+  suppressRef.current = suppressSegmentEnd;
 
   const playStart = Math.max(0, startSec - PRE_MARGIN);
 
@@ -99,6 +108,18 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(function YouTubePla
       p.seekTo(playStart, true);
       p.playVideo();
     },
+    playAt: (sec: number) => {
+      const p = playerRef.current;
+      if (!p) return;
+      p.seekTo(sec, true);
+      p.playVideo();
+    },
+    pause: () => {
+      playerRef.current?.pauseVideo();
+    },
+    setPlaybackRate: (rate: number) => {
+      playerRef.current?.setPlaybackRate(rate);
+    },
   }));
 
   const startTimer = useCallback(() => {
@@ -107,7 +128,9 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(function YouTubePla
       if (!playerRef.current) return;
       const t = playerRef.current.getCurrentTime();
       onTimeUpdateRef.current?.(t);
-      if (t >= endSecRef.current + POST_MARGIN) {
+      // In editor mode the parent owns end detection via onTimeUpdate;
+      // pausing here in the same tick would undo its loop seek (#20).
+      if (t >= endSecRef.current + POST_MARGIN && playerShouldEndSegment(suppressRef.current, false)) {
         playerRef.current.pauseVideo();
         if (timerRef.current) clearInterval(timerRef.current);
         onSegmentEndRef.current?.();

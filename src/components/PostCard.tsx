@@ -5,7 +5,7 @@ import { parseVideoUrl } from "@/lib/video";
 import { recordPlay, deletePost } from "@/lib/api";
 import { getStorageValue } from "@/lib/storage";
 import { useI18n, useI18nState } from "@/i18n";
-import VideoSegment from "./VideoSegment";
+import VideoSegment, { type PreviewPlayerControl } from "./VideoSegment";
 import Reactions from "./Reactions";
 import PlatformIcon from "./PlatformIcon";
 import { Eye, Copy, Check, ExternalLink, Headphones, Trash2 } from "lucide-react";
@@ -16,9 +16,15 @@ interface Props {
   /** Preview mode: show skeleton for ID/date, hide reactions */
   preview?: boolean;
   onDeleted?: (id: string) => void;
+  /** Editor preview wiring (#20): passed through to VideoSegment. */
+  editorPreview?: boolean;
+  previewControlRef?: React.MutableRefObject<PreviewPlayerControl | null>;
+  onPreviewTimeChange?: (sec: number) => void;
+  onPreviewDurationChange?: (sec: number) => void;
+  loopPreview?: boolean;
 }
 
-export default function PostCard({ post, showPlayer = false, preview = false, onDeleted }: Props) {
+export default function PostCard({ post, showPlayer = false, preview = false, onDeleted, editorPreview = false, previewControlRef, onPreviewTimeChange, onPreviewDurationChange, loopPreview = false }: Props) {
   const t = useI18n();
   const { locale } = useI18nState();
   const [revealed, setRevealed] = useState(preview);
@@ -90,6 +96,11 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
         cues={post.cues}
         autoExpand={showPlayer}
         stoppable={preview}
+        editorPreview={editorPreview}
+        previewControlRef={previewControlRef}
+        onPreviewTimeChange={onPreviewTimeChange}
+        onPreviewDurationChange={onPreviewDurationChange}
+        loopPreview={loopPreview}
         onCueReached={() => setRevealed(true)}
         onPlay={() => { if (!preview) recordPlay(post.id); }}
       />

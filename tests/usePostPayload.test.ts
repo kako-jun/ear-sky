@@ -153,6 +153,26 @@ describe("usePostPayload artistName / songTitle (#10)", () => {
     expect(result.canSubmit).toBe(true);
   });
 
+  it("A9: canSubmit is false when any cue is below the 0.1s minimum duration (#20)", () => {
+    const zero = capturePayload(baseParams({
+      cues: [{ id: "cue-1", startSec: 42, endSec: 42, text: "x", originalText: "" }],
+    }));
+    expect(zero.canSubmit).toBe(false);
+
+    const collapsedSecond = capturePayload(baseParams({
+      cues: [
+        { id: "cue-1", startSec: 42, endSec: 47, text: "x", originalText: "" },
+        { id: "cue-2", startSec: 47, endSec: 47, text: "y", originalText: "" },
+      ],
+    }));
+    expect(collapsedSecond.canSubmit).toBe(false);
+
+    const minimum = capturePayload(baseParams({
+      cues: [{ id: "cue-1", startSec: 42, endSec: 42.1, text: "x", originalText: "" }],
+    }));
+    expect(minimum.canSubmit).toBe(true);
+  });
+
   // Note: capturePayload performs an independent renderToString on each
   // call, so this checks that a re-render with different inputs follows
   // those inputs — not a useMemo recalculation within one hook instance.

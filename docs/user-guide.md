@@ -6,7 +6,10 @@ The post form is a step-by-step wizard:
 
 1. **Paste a video URL** (YouTube, Niconico, or SoundCloud only — other URLs are not accepted, because timed subtitles need a player API) — the video preview loads immediately. Before pasting, YouTube/Niconico/SoundCloud links are shown below the input for quick access. URLs with time parameters (`?t=`, `?start=`, `?from=`) auto-set the cue start time
 2. **Song info**: Artist name, song title, and era are auto-filled from the video title via oEmbed (you can correct them). Select the original language and "sounds like" language
-3. **Subtitle cues**: Use the **dual-thumb slider** to set the start and end of the misheard segment. Type what you hear. Use the **◀ ▶ buttons** for 1-second fine-tuning, or **drag the thumb** to seek the video in real-time
+3. **Subtitle cues**: Use the **dual-thumb slider** to set the start and end of the misheard segment. Type what you hear. Use the **◀ ▶ buttons** for 1-second or 0.1-second fine-tuning, type a time directly into the time field (e.g. `0:29.5`), or **drag the thumb** to seek the video in real-time
+   - While the preview plays, the **current position** is shown to 0.1 seconds — tap **Set start to current position** / **Set end to current position** to capture the exact moment you hear into the cue boundary
+   - **Play this cue only** replays just that cue; turn on **Loop** to repeat it. In the same control slot, YouTube offers **0.5x speed**, while SoundCloud/Niconico offer **±0.1s step** buttons (pause and step frame by frame) — the controls look the same on every platform
+   - The slider range follows the video's real length when the platform reports it; **Zoom around cue** narrows the slider to ±20 seconds around the cue for finer dragging
    - To add **multiple subtitles** (up to 3) in one post, tap the **+** button. The 2nd cue onwards only needs an end time (start = previous cue's end)
 4. **Tags**: Choose up to **3 tags** from 10 genre categories (anime, game, vocaloid, movie, drama, cm, rock, pop, hiphop, metal) to help others find your post
 5. **About you**: Nickname, delete key, and a one-liner comment (optional fields are styled differently so you know they're skippable)
