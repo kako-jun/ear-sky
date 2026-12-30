@@ -6,6 +6,7 @@ import { recordPlay, deletePost } from "@/lib/api";
 import { getStorageValue } from "@/lib/storage";
 import { useI18n, useI18nState } from "@/i18n";
 import VideoSegment, { type PreviewPlayerControl } from "./VideoSegment";
+import { usePlaybackFocus } from "@/lib/playbackFocus";
 import Reactions from "./Reactions";
 import PlatformIcon from "./PlatformIcon";
 import { Eye, Copy, Check, ExternalLink, Headphones, Trash2 } from "lucide-react";
@@ -34,6 +35,10 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
   const [deleteError, setDeleteError] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleted, setDeleted] = useState(false);
+  // Playback focus (#24): recede while another post plays. The editor
+  // preview never claims or receives focus.
+  const { isDimmed: focusDimmed, reportPlaying } = usePlaybackFocus(post.id);
+  const isDimmed = !preview && !editorPreview && focusDimmed;
 
   const copyId = useCallback(() => {
     navigator.clipboard.writeText(post.id).then(() => {
@@ -55,7 +60,7 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
   const linkText = displayTitle || displayArtist;
 
   return (
-    <article className="space-y-3">
+    <article className={`space-y-3 focus-dim${isDimmed ? " is-dimmed" : ""}`}>
       {/* Song title / Artist / Era / Lang */}
       <div>
         {(() => {
@@ -103,6 +108,7 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
         loopPreview={loopPreview}
         onCueReached={() => setRevealed(true)}
         onPlay={() => { if (!preview) recordPlay(post.id); }}
+        onPlayingChange={preview || editorPreview ? undefined : reportPlaying}
       />
 
       {/* Reveal — only after playback reaches cue region */}

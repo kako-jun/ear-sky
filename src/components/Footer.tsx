@@ -1,12 +1,15 @@
 import { useI18n } from "@/i18n";
 import { Heart, ExternalLink } from "lucide-react";
 import WaveformDivider from "@/components/motifs/WaveformDivider";
+import { useFocusActive } from "@/lib/playbackFocus";
 
 export default function Footer() {
   const t = useI18n();
+  // Playback focus (#24): the footer chrome recedes while a post plays.
+  const focusActive = useFocusActive();
 
   return (
-    <footer className="text-center text-xs text-white/30 py-12 px-4 space-y-4">
+    <footer className={`text-center text-xs text-white/30 py-12 px-4 space-y-4 focus-dim${focusActive ? " is-dimmed" : ""}`}>
       {/* Waveform divider (sound motif, Issue #24) — quiet/static */}
       <WaveformDivider className="mx-auto block w-full max-w-xs h-3 mb-6" />
 

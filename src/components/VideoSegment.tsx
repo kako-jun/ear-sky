@@ -33,6 +33,10 @@ interface Props {
   stoppable?: boolean;
   onCueReached?: () => void;
   onPlay?: () => void;
+  /** Playback-focus wiring (#24): reports the live playing state so the
+   *  surrounding UI can recede while this segment plays. Not passed in
+   *  the editor preview. */
+  onPlayingChange?: (playing: boolean) => void;
   /** Editor preview mode (#20): never collapse at segment end; expose control. */
   editorPreview?: boolean;
   previewControlRef?: React.MutableRefObject<PreviewPlayerControl | null>;
@@ -63,6 +67,7 @@ export default function VideoSegment({
   stoppable = false,
   onCueReached,
   onPlay,
+  onPlayingChange,
   editorPreview = false,
   previewControlRef,
   onPreviewTimeChange,
@@ -77,6 +82,19 @@ export default function VideoSegment({
   // solely for the EqualizerBars visibility — hasPlayed keeps its own
   // semantics for cues and the loading overlay.
   const [isPlaying, setIsPlaying] = useState(false);
+  // Report the playing state for playback focus (#24). The callback is
+  // kept in a ref so the unmount cleanup reports the final state without
+  // re-subscribing on every render.
+  const onPlayingChangeRef = useRef(onPlayingChange);
+  onPlayingChangeRef.current = onPlayingChange;
+  useEffect(() => {
+    onPlayingChangeRef.current?.(isPlaying);
+  }, [isPlaying]);
+  useEffect(() => {
+    return () => {
+      onPlayingChangeRef.current?.(false);
+    };
+  }, []);
   const [nicoVisible, setNicoVisible] = useState(autoExpand);
   const [nicoReady, setNicoReady] = useState(false);
   const [nicoThumbnail, setNicoThumbnail] = useState<string | null>(null);

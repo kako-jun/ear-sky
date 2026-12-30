@@ -3,6 +3,10 @@
 /* === Eyasuka — 深夜の飲み屋街テーマ === */
 
 @theme {
+  /* Motion (Issue #24): one strong ease-out for all UI motion — never
+     ease-in, short durations, transform/opacity only (Emil Kowalski's
+     design-engineering rules, adopted by kako 2026-12-30). */
+  --ease-premium: cubic-bezier(0.23, 1, 0.32, 1);
   --color-neon-pink: #ff2d78;
   --color-neon-blue: #00d4ff;
   --color-neon-yellow: #ffe156;
@@ -98,6 +102,50 @@ select option {
 /* Reveal animation */
 .animate-fade-in {
   animation: fade-in 0.4s ease-out;
+}
+
+/* Tab panel enter — snappy (220ms), transform + opacity only */
+.animate-tab-enter {
+  animation: tab-enter 0.22s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes tab-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* === Playback focus (Issue #24) ===
+   While one post plays, everything else recedes so the viewer can
+   concentrate on the video. This is an ambience change, not a UI state
+   change (kako, 2026-12-31: 「ゆっくり暗くなって」), so it is the explicit
+   exception to the snappy rules above: focus-IN takes ~1.6s with a soft
+   ease, focus-OUT is gentler than a snap at ~0.9s. The playing card
+   itself never gets .is-dimmed and stays full-bright. Opacity/filter
+   only — no overlay, so nothing covers the playing card's controls and
+   scroll is never trapped. Under prefers-reduced-motion the global
+   block below collapses every transition to ~0ms (instant switch). */
+.focus-dim {
+  transition:
+    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.focus-dim.is-dimmed {
+  opacity: 0.38;
+  filter: brightness(0.6) saturate(0.55);
+  transition-duration: 1.6s, 1.6s;
+}
+/* Header chrome also carries a background-colour transition (shrink
+   state); its transition list must include it alongside the focus fade. */
+.focus-dim-chrome {
+  transition:
+    background-color 0.3s cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.focus-dim-chrome.is-dimmed {
+  opacity: 0.45;
+  filter: brightness(0.7);
+  transition-duration: 0.3s, 1.6s, 1.6s;
 }
 
 @keyframes fade-in {
