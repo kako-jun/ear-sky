@@ -1,7 +1,6 @@
 import { Post } from "@/types";
 import { useI18n } from "@/i18n";
 import PostCard from "./PostCard";
-import ShareButton from "./ShareButton";
 
 export default function RankingList({
   posts,
@@ -50,8 +49,7 @@ export default function RankingList({
                 <span className="text-xs text-white/30">0 {t.fame.reactions}</span>
               )}
             </div>
-            <PostCard post={post} showPlayer={highlightId === post.id} onDeleted={onDeleted} />
-            <ShareButton onShare={() => handleShare(post.id)} />
+            <PostCard post={post} showPlayer={highlightId === post.id} onDeleted={onDeleted} onShare={() => handleShare(post.id)} />
           </div>
         );
       })}

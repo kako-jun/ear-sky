@@ -97,15 +97,15 @@ export default function PickupCorner() {
   }, [archiveOpen, allIds, loadArchivePickup]);
 
   if (loading) {
-    return <p className="text-center text-white/40 py-8">{t.pickup.loading}</p>;
+    return <p className="text-center text-white/55 py-8">{t.pickup.loading}</p>;
   }
 
   if (!currentPickup || currentPickup.picks.length === 0) {
     return (
       <div className="text-center py-16 space-y-3">
         <Mic size={48} className="mx-auto text-white/30" />
-        <p className="text-white/40">{t.pickup.empty}</p>
-        <p className="text-xs text-white/40">{t.pickup.emptyHint}</p>
+        <p className="text-white/55">{t.pickup.empty}</p>
+        <p className="text-xs text-white/55">{t.pickup.emptyHint}</p>
       </div>
     );
   }
@@ -131,7 +131,7 @@ export default function PickupCorner() {
             <div className="space-y-8">
               {pastIds.map((id) => {
                 const p = archivePickups.get(id);
-                if (!p) return <p key={id} className="text-center text-white/30 text-xs py-4">{t.pickup.loading}</p>;
+                if (!p) return <p key={id} className="text-center text-white/55 text-xs py-4">{t.pickup.loading}</p>;
                 return <PickupContent key={id} pickup={p} />;
               })}
             </div>
@@ -152,7 +152,7 @@ function PickupContent({ pickup }: { pickup: Pickup }) {
           <Mic size={18} aria-hidden="true" />
           {pickup.title}
         </h2>
-        <p className="text-xs text-white/30">{pickup.publishedAt} {t.pickup.updated}</p>
+        <p className="text-xs text-white/55">{pickup.publishedAt} {t.pickup.updated}</p>
       </div>
 
       {pickup.picks.map((pick, i) => (
@@ -161,7 +161,7 @@ function PickupContent({ pickup }: { pickup: Pickup }) {
 
       <div className="flex items-center justify-center gap-3 pt-2 pb-1">
         <div className="w-10 h-px bg-gradient-to-l from-white/20 to-transparent" aria-hidden="true" />
-        <p className="text-xs text-white/40">{t.pickup.closing}</p>
+        <p className="text-xs text-white/55">{t.pickup.closing}</p>
         <div className="w-10 h-px bg-gradient-to-r from-white/20 to-transparent" aria-hidden="true" />
       </div>
     </div>
@@ -269,7 +269,7 @@ function PickupItem({ pick, index }: { pick: PickupEntry; index: number }) {
                     &ldquo;{cue.text}&rdquo;
                   </p>
                   {cue.originalText && (
-                    <p className="text-xs text-white/40">{cue.originalText}</p>
+                    <p className="text-xs text-white/55">{cue.originalText}</p>
                   )}
                 </div>
               ))
@@ -279,7 +279,7 @@ function PickupItem({ pick, index }: { pick: PickupEntry; index: number }) {
                   &ldquo;{pick.misheardText}&rdquo;
                 </p>
                 {pick.originalText && (
-                  <p className="text-xs text-white/40">{pick.originalText}</p>
+                  <p className="text-xs text-white/55">{pick.originalText}</p>
                 )}
               </>
             )}
