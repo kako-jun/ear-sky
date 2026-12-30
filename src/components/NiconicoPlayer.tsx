@@ -159,9 +159,10 @@ const NiconicoPlayer = forwardRef<NiconicoPlayerHandle, Props>(function Niconico
               pausedRef.current = false;
               onPlayingRef.current?.();
             }
-          } else if (typeof s === "number" && startedRef.current) {
+          } else if (typeof s === "number" && startedRef.current && !pausedRef.current) {
             // Any non-playing status after playback started (pause / stop /
-            // end) means the embed is no longer playing.
+            // end) means the embed is no longer playing. De-duped via
+            // pausedRef so consecutive non-playing statuses fire once.
             pausedRef.current = true;
             onPausedRef.current?.();
           }

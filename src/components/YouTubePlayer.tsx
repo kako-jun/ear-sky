@@ -156,8 +156,12 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(function YouTubePla
               if (timerRef.current) clearInterval(timerRef.current);
               if (
                 e.data === window.YT.PlayerState.PAUSED ||
-                e.data === window.YT.PlayerState.ENDED
+                e.data === window.YT.PlayerState.ENDED ||
+                e.data === window.YT.PlayerState.BUFFERING ||
+                e.data === window.YT.PlayerState.CUED
               ) {
+                // BUFFERING/CUED: not actually playing either — the EQ must
+                // not animate through a stall. PLAYING re-fires on resume.
                 onPausedRef.current?.();
               }
             }

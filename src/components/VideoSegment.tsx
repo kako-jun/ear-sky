@@ -56,6 +56,10 @@ export default function VideoSegment({
   const [nicoReady, setNicoReady] = useState(false);
   const [nicoThumbnail, setNicoThumbnail] = useState<string | null>(null);
   const cueReachedRef = useRef(false);
+  // onPlay (play-count reporting) must fire once per segment play-through,
+  // not on every pause/resume: players re-fire onPlaying when resuming.
+  // Reset in handleSegmentEnd so a fresh replay counts again.
+  const playCountedRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
   const ytRef = useRef<YouTubePlayerHandle>(null);
@@ -106,7 +110,10 @@ export default function VideoSegment({
   const handlePlaying = useCallback(() => {
     setHasPlayed(true);
     setIsPlaying(true);
-    onPlay?.();
+    if (!playCountedRef.current) {
+      playCountedRef.current = true;
+      onPlay?.();
+    }
   }, [onPlay]);
 
   const handlePaused = useCallback(() => {
@@ -119,6 +126,7 @@ export default function VideoSegment({
     setHasPlayed(false);
     setIsPlaying(false);
     cueReachedRef.current = false;
+    playCountedRef.current = false;
     // Niconico: the iframe stays mounted; pause is sent by the player itself.
   }, []);
 
@@ -224,7 +232,7 @@ export default function VideoSegment({
 
           {hasPlayed && (
             <div
-              onClick={stoppable ? () => setExpanded(false) : undefined}
+              onClick={stoppable ? () => { setExpanded(false); setIsPlaying(false); setHasPlayed(false); setCurrentTime(0); playCountedRef.current = false; cueReachedRef.current = false; } : undefined}
               className={`absolute inset-0 z-10 rounded-lg ${stoppable ? "cursor-pointer" : ""}`}
               role={stoppable ? "button" : undefined}
               aria-label={stoppable ? "Stop" : undefined}
