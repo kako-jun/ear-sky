@@ -264,3 +264,28 @@ UNIQUE(post_id, tag). 10 valid tags: anime/game/vocaloid/movie/drama/cm/rock/pop
   and the playing card's EQ (or a loading card's WaveformLoader) is the one
   moving motif. Each placement replaces an existing divider/icon/spinner
   rather than adding a new decorative frame.
+- Motion (Issue #24): all UI motion follows one standard — custom ease-out
+  (`--ease-premium`, cubic-bezier(0.23, 1, 0.32, 1); never ease-in for UI),
+  short durations (150–300ms), transform + opacity only, press feedback
+  (`active:scale-[0.97]` on tabs / header buttons). The header shrink is a
+  single synced gesture: header padding, the logo lockup (crossfade +
+  scale between the neon sign and the compact row, height via the
+  grid-rows technique), the alias/subtitle fold (opacity + translate +
+  grid-rows), the glow fade and the background fade all share 300ms /
+  `--ease-premium`. Tab panels enter with a 220ms fade + 6px rise
+  (`.animate-tab-enter`). `prefers-reduced-motion` collapses every
+  transition to ~0ms via the global block in index.css.
+- Playback focus (Issue #24): while a post plays, everything else recedes
+  so the viewer can concentrate on the video. `PlaybackFocusProvider`
+  (`src/lib/playbackFocus.tsx`) holds the single playing card key;
+  VideoSegment reports its live playing state via `onPlayingChange`
+  (posted cards and pickup items only — never the editor preview). Other
+  cards get `.focus-dim.is-dimmed` (opacity .38, brightness .6,
+  saturate .55); the header chrome and footer recede more mildly
+  (`.focus-dim-chrome`). This fade is an ambience change, not a UI state
+  change, so it is the explicit exception to the snappy rules: focus-in
+  takes ~1.6s, focus-out ~0.9s (kako, 2026-12-31). The playing card stays
+  full-bright, no overlay is added (controls and scroll are never
+  blocked), the EQ motif keeps animating on the playing card, and
+  pause/end/unmount releases the focus cleanly. Under
+  `prefers-reduced-motion` the switch is instant.

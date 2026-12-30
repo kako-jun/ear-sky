@@ -16,6 +16,7 @@ import Toast from "@/components/Toast";
 import PickupCorner from "@/components/PickupCorner";
 import NightBackground from "@/components/NightBackground";
 import PwaInstallPrompt from "@/components/PwaInstallPrompt";
+import { PlaybackFocusProvider, useFocusActive } from "@/lib/playbackFocus";
 import { Sparkles, Award, PenLine, ChevronDown, Search, X, Music2, Speaker } from "lucide-react";
 import WaveformDivider from "@/components/motifs/WaveformDivider";
 
@@ -32,7 +33,9 @@ export default function App() {
 
   return (
     <I18nContext.Provider value={i18n}>
-      <AppInner />
+      <PlaybackFocusProvider>
+        <AppInner />
+      </PlaybackFocusProvider>
     </I18nContext.Provider>
   );
 }
@@ -43,6 +46,7 @@ function AppInner() {
   const t = useI18n();
   const { locale } = useI18nState();
   const shrunk = useShrunk();
+  const focusActive = useFocusActive();
   const headerRef = useRef<HTMLDivElement>(null);
   const [spacerHeight, setSpacerHeight] = useState(0);
 
@@ -235,7 +239,7 @@ function AppInner() {
   return (
     <div className="bar-bg min-h-dvh">
       <NightBackground />
-      <div ref={headerRef} className={`fixed-header top-0 left-0 right-0 z-40 transition-colors duration-300
+      <div ref={headerRef} className={`fixed-header top-0 left-0 right-0 z-40 focus-dim-chrome${focusActive ? " is-dimmed" : ""}
         ${shrunk ? "bg-night-deep/90 backdrop-blur-md shadow-lg shadow-black/30" : ""}`}
       >
         <Header shrunk={shrunk} />
@@ -255,7 +259,7 @@ function AppInner() {
               role="tab"
               aria-selected={tab === key}
               onClick={() => setTab(key)}
-              className={`flex-1 py-3 text-sm font-bold transition-colors flex items-center justify-center gap-1 whitespace-nowrap
+              className={`flex-1 py-3 text-sm font-bold transition-[color,border-color,transform] duration-200 ease-premium active:scale-[0.97] flex items-center justify-center gap-1 whitespace-nowrap
                 focus-visible:outline-2 focus-visible:outline-neon-blue focus-visible:outline-offset-[-2px]
                 ${tab === key
                   ? "text-neon-pink border-b-2 border-neon-pink"
@@ -276,7 +280,7 @@ function AppInner() {
         <Toast message={toast.message} type={toast.type} onClose={dismissToast} />
       )}
 
-      <main className="max-w-lg md:max-w-xl lg:max-w-2xl mx-auto px-4 py-6 space-y-4" role="tabpanel">
+      <main key={tab} className="max-w-lg md:max-w-xl lg:max-w-2xl mx-auto px-4 py-6 space-y-4 animate-tab-enter" role="tabpanel">
 
         {tab === "feed" && (
           <>

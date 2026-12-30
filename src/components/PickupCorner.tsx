@@ -3,6 +3,7 @@ import type { Pickup, PickupEntry, BanterLine } from "@/types";
 import { useI18n, useI18nState } from "@/i18n";
 import { recordPlay, fetchPost } from "@/lib/api";
 import VideoSegment from "@/components/VideoSegment";
+import { usePlaybackFocus } from "@/lib/playbackFocus";
 import Reactions from "@/components/Reactions";
 import { Mic, Wine, ChevronDown, ChevronUp, Share2 } from "lucide-react";
 
@@ -169,6 +170,10 @@ function PickupContent({ pickup }: { pickup: Pickup }) {
 
 function PickupItem({ pick, index }: { pick: PickupEntry; index: number }) {
   const t = useI18n();
+  // Playback focus (#24): same claim/recede behaviour as a regular post.
+  const { isDimmed, reportPlaying } = usePlaybackFocus(
+    `pickup:${pick.postId ?? pick.videoUrl}`,
+  );
   const { locale } = useI18nState();
   const [revealed, setRevealed] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -218,7 +223,7 @@ function PickupItem({ pick, index }: { pick: PickupEntry; index: number }) {
   );
 
   return (
-    <article className="space-y-3">
+    <article className={`space-y-3 focus-dim${isDimmed ? " is-dimmed" : ""}`}>
       {index > 0 && (
         <div className="flex items-center gap-3 py-2">
           <div className="flex-1 border-t border-white/10" />
@@ -248,6 +253,7 @@ function PickupItem({ pick, index }: { pick: PickupEntry; index: number }) {
         cues={pickupCues}
         onCueReached={() => setRevealed(true)}
         onPlay={() => { if (pick.postId) recordPlay(pick.postId); }}
+        onPlayingChange={reportPlaying}
       />
 
       {/* Misheard text + banter — auto-revealed on playback */}
