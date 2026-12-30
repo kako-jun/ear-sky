@@ -242,8 +242,10 @@ UNIQUE(post_id, tag). 10 valid tags: anime/game/vocaloid/movie/drama/cm/rock/pop
   (static pink×cyan waveform replacing the plain hairlines under the header
   subtitle, above the feed, and at the top of the footer), `EqualizerBars`
   (shown only while a post is playing; the one moving motif on list screens),
-  `WaveformLoader` (replaces the generic spinner in VideoSegment). Section
-  headings carry one small note/speaker icon each (Mic on Pickup, Music2 on
+  `WaveformLoader` (replaces the generic spinner in VideoSegment). The EQ is
+  driven by a dedicated `isPlaying` state in VideoSegment (players report
+  pause/end via `onPaused`), so it hides the moment playback pauses or ends.
+  Section headings carry one small note/speaker icon each (Mic on Pickup, Music2 on
   the feed, Speaker on Hall of Fame), an active subtitle cue gets a small ♪
   at its left edge, and the empty state has notes drifting around the icon.
   Guardrail: at most one moving + one quiet motif per screen; every motif

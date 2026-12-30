@@ -48,6 +48,10 @@ export default function VideoSegment({
   const [currentTime, setCurrentTime] = useState(0);
   const [expanded, setExpanded] = useState(autoExpand);
   const [hasPlayed, setHasPlayed] = useState(false);
+  // True only while actually playing (false when paused / ended). Used
+  // solely for the EqualizerBars visibility — hasPlayed keeps its own
+  // semantics for cues and the loading overlay.
+  const [isPlaying, setIsPlaying] = useState(false);
   const [nicoVisible, setNicoVisible] = useState(autoExpand);
   const [nicoReady, setNicoReady] = useState(false);
   const [nicoThumbnail, setNicoThumbnail] = useState<string | null>(null);
@@ -101,13 +105,19 @@ export default function VideoSegment({
 
   const handlePlaying = useCallback(() => {
     setHasPlayed(true);
+    setIsPlaying(true);
     onPlay?.();
   }, [onPlay]);
+
+  const handlePaused = useCallback(() => {
+    setIsPlaying(false);
+  }, []);
 
   const handleSegmentEnd = useCallback(() => {
     setExpanded(false);
     setCurrentTime(0);
     setHasPlayed(false);
+    setIsPlaying(false);
     cueReachedRef.current = false;
     // Niconico: the iframe stays mounted; pause is sent by the player itself.
   }, []);
@@ -134,6 +144,7 @@ export default function VideoSegment({
     endSec,
     onTimeUpdate: handleTimeUpdate,
     onPlaying: handlePlaying,
+    onPaused: handlePaused,
     onSegmentEnd: handleSegmentEnd,
   };
 
@@ -150,7 +161,7 @@ export default function VideoSegment({
             {...playerProps}
           />
           {expanded && <Subtitle cues={activeCues} currentTime={currentTime} />}
-          {hasPlayed && (
+          {isPlaying && (
             <div className="absolute top-2 right-2 z-20 pointer-events-none bg-black/40 rounded-md px-1.5 py-1">
               <EqualizerBars />
             </div>
@@ -205,7 +216,7 @@ export default function VideoSegment({
             </div>
           )}
 
-          {hasPlayed && (
+          {isPlaying && (
             <div className="absolute top-2 right-2 z-20 pointer-events-none bg-black/40 rounded-md px-1.5 py-1">
               <EqualizerBars />
             </div>

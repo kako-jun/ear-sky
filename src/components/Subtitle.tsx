@@ -103,7 +103,7 @@ export default function Subtitle({ cues, currentTime }: Props) {
       )}
       <p
         ref={textRef}
-        className="font-black tracking-wider relative"
+        className="font-black tracking-wider relative px-6"
         style={{
           fontSize: `${fontSize}rem`,
           background: "linear-gradient(90deg, #fff 0%, #fff 49%, rgba(255,255,255,0.5) 50%, transparent 51%, transparent 100%)",

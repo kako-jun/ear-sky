@@ -23,6 +23,7 @@ interface Props {
   endSec: number;
   onTimeUpdate?: (currentTime: number) => void;
   onPlaying?: () => void;
+  onPaused?: () => void;
   onSegmentEnd?: () => void;
   onReady?: () => void;
 }
@@ -60,6 +61,7 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(function YouTubePla
   endSec,
   onTimeUpdate,
   onPlaying,
+  onPaused,
   onSegmentEnd,
   onReady,
 }, ref) {
@@ -73,6 +75,8 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(function YouTubePla
   onTimeUpdateRef.current = onTimeUpdate;
   const onPlayingRef = useRef(onPlaying);
   onPlayingRef.current = onPlaying;
+  const onPausedRef = useRef(onPaused);
+  onPausedRef.current = onPaused;
   const onSegmentEndRef = useRef(onSegmentEnd);
   onSegmentEndRef.current = onSegmentEnd;
   const onReadyRef = useRef(onReady);
@@ -150,6 +154,12 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(function YouTubePla
               startTimer();
             } else {
               if (timerRef.current) clearInterval(timerRef.current);
+              if (
+                e.data === window.YT.PlayerState.PAUSED ||
+                e.data === window.YT.PlayerState.ENDED
+              ) {
+                onPausedRef.current?.();
+              }
             }
           },
           onError: () => setError(true),
