@@ -59,18 +59,34 @@ export default function Header({ shrunk }: { shrunk: boolean }) {
                    focus-visible:outline-2 focus-visible:outline-neon-blue focus-visible:outline-offset-2
                    ${shrunk ? "gap-2 mb-0" : "gap-2 sm:gap-3 mb-2"}`}
       >
-        <img
-          src="/icon-192.png"
-          alt=""
-          className={`shrink-0 rounded-lg opacity-80 ${shrunk ? "w-6 h-6" : "w-10 h-10 sm:w-12 sm:h-12"}`}
-          aria-hidden="true"
-        />
-        <h1
-          className={`min-w-0 font-bold neon-text tracking-wider leading-tight
-            ${shrunk ? "text-sm" : "text-xl sm:text-2xl md:text-3xl"}`}
-        >
-          Ear in the Sky Diamond
-        </h1>
+        {shrunk ? (
+          <>
+            <img
+              src="/icon-192.png"
+              alt=""
+              className="shrink-0 rounded-lg opacity-80 w-6 h-6"
+              aria-hidden="true"
+            />
+            <h1 className="min-w-0 font-bold neon-text tracking-wider leading-tight text-sm">
+              Ear in the Sky Diamond
+            </h1>
+          </>
+        ) : (
+          <h1 className="min-w-0 leading-none">
+            {/* Neon-sign logo (Issue #24, kako's pick: full-name cursive sign).
+                The asset's dark background is baked into an alpha channel
+                (luminance-keyed), so the sign sits directly on the header's
+                night background with no visible box edge on any backdrop.
+                The img alt carries the site name as the h1's text. */}
+            <img
+              src="/logo-neon.webp"
+              alt="Ear in the Sky Diamond"
+              width={720}
+              height={410}
+              className="h-24 sm:h-32 w-auto max-w-full"
+            />
+          </h1>
+        )}
       </button>
 
       {/* Alias, subtitle, decorative line — always rendered, clipped when shrunk */}
