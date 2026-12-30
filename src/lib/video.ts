@@ -119,7 +119,9 @@ export function parseTime(input: string): number | null {
     return parseInt(colonMatch[1]) * 60 + sec;
   }
 
-  // Seconds only
+  // Seconds only — anchored so trailing garbage / "Infinity" is rejected
+  // instead of being partially parsed by parseFloat.
+  if (!/^\d+(?:\.\d+)?$/.test(trimmed)) return null;
   const num = parseFloat(trimmed);
   if (!isNaN(num) && num >= 0) return num;
 

@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { SubtitleCue } from "@/types";
 import { formatTime, parseVideoUrl } from "@/lib/video";
+import { rangeEndAction } from "@/lib/cueTiming";
 import { useI18n } from "@/i18n";
 import YouTubePlayer, { YouTubePlayerHandle, preloadYTApi } from "./YouTubePlayer";
 import NiconicoPlayer, { NiconicoPlayerHandle } from "./NiconicoPlayer";
@@ -12,7 +13,7 @@ import { Play, Loader2 } from "lucide-react";
 export interface PreviewPlayerControl {
   seekTo: (sec: number) => void;
   /** Play exactly [start, end]; at the end the preview pauses (or loops). */
-  playRange: (start: number, end: number) => void;
+  playRange: (start: number, end: number, cueIndex?: number) => void;
   pause: () => void;
   /** Pause, then step the playhead by delta seconds (frame-step, P6). */
   step: (delta: number) => void;
@@ -76,8 +77,11 @@ export default function VideoSegment({
   const cueReachedRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const currentTimeRef = useRef(0);
-  const activeRangeRef = useRef<{ start: number; end: number } | null>(null);
+  const activeRangeRef = useRef<{ start: number; end: number; cueIndex?: number } | null>(null);
   const pendingSeekRef = useRef<number | null>(null);
+  const slowRef = useRef(false);
+  const endSecRef = useRef(endSec);
+  endSecRef.current = endSec;
   const loopPreviewRef = useRef(loopPreview);
   loopPreviewRef.current = loopPreview;
   const editorPreviewRef = useRef(editorPreview);
@@ -141,14 +145,19 @@ export default function VideoSegment({
     currentTimeRef.current = t;
     setCurrentTime(t);
     onPreviewTimeChange?.(t);
-    // Editor preview: a per-cue play range ends here — pause (or loop)
-    // without collapsing, so replay is instant and iframes stay mounted.
-    const range = activeRangeRef.current;
-    if (editorPreviewRef.current && range && t >= range.end + 0.3) {
-      if (loopPreviewRef.current) {
-        playActivePlayerAt(range.start);
-      } else {
+    // Editor preview owns end detection exclusively: the players suppress
+    // their own segment-end handling in this mode, because theirs would
+    // fire in the same tick right after this callback and undo a loop
+    // seek / clear the active range (#20 review blocker).
+    if (editorPreviewRef.current) {
+      const action = rangeEndAction(activeRangeRef.current, loopPreviewRef.current, t);
+      if (action?.type === "loop") {
+        playActivePlayerAt(action.seekTo);
+      } else if (action?.type === "pause") {
         activeRangeRef.current = null;
+        pauseActivePlayer();
+      } else if (!activeRangeRef.current && t >= endSecRef.current + 0.3) {
+        // Full-segment end with no active cue range: pause in place.
         pauseActivePlayer();
       }
     }
@@ -174,9 +183,26 @@ export default function VideoSegment({
     });
   }, [onPreviewDurationChange]);
 
+  // Keep the active play range in sync when the user edits the playing
+  // cue's boundaries mid-playback/loop (#20) — it is not a frozen snapshot.
+  useEffect(() => {
+    const range = activeRangeRef.current;
+    if (!range || range.cueIndex == null) return;
+    const cue = cues[range.cueIndex];
+    if (!cue) {
+      activeRangeRef.current = null;
+      return;
+    }
+    range.start = cue.showAt;
+    range.end = cue.showAt + cue.duration;
+  }, [cues]);
+
   const handlePlaying = useCallback(() => {
     setHasPlayed(true);
     reportDuration();
+    // Re-apply the slow-playback state: toggling 0.5x before the YouTube
+    // player existed was a no-op, so apply it once playback starts (#20).
+    if (slowRef.current) ytRef.current?.setPlaybackRate(0.5);
     if (pendingSeekRef.current != null) {
       const sec = pendingSeekRef.current;
       pendingSeekRef.current = null;
@@ -202,8 +228,8 @@ export default function VideoSegment({
         }
         seekActivePlayer(sec);
       },
-      playRange: (start: number, end: number) => {
-        activeRangeRef.current = { start, end };
+      playRange: (start: number, end: number, cueIndex?: number) => {
+        activeRangeRef.current = { start, end, cueIndex };
         if (parsed?.platform === "niconico") {
           setExpanded(true);
           nicoRef.current?.playAt(start);
@@ -220,14 +246,26 @@ export default function VideoSegment({
       },
       pause: pauseActivePlayer,
       step: (delta: number) => {
-        pauseActivePlayer();
-        const next = Math.max(0, currentTimeRef.current + delta);
-        seekActivePlayer(next);
+        const next = Math.max(0, Math.round((currentTimeRef.current + delta) * 10) / 10);
+        if (parsed?.platform === "niconico") {
+          pauseActivePlayer();
+          nicoRef.current?.seekTo(next);
+        } else if (!expanded) {
+          // Player not mounted yet: route through the same pending-seek
+          // path as seekTo so the shown position becomes real on mount,
+          // instead of a phantom position capture could pick up (#20).
+          pendingSeekRef.current = next;
+          setExpanded(true);
+        } else {
+          pauseActivePlayer();
+          seekActivePlayer(next);
+        }
         currentTimeRef.current = next;
         setCurrentTime(next);
         onPreviewTimeChange?.(next);
       },
       setSlowPlayback: (slow: boolean) => {
+        slowRef.current = slow;
         ytRef.current?.setPlaybackRate(slow ? 0.5 : 1);
       },
     };
@@ -272,6 +310,8 @@ export default function VideoSegment({
     onTimeUpdate: handleTimeUpdate,
     onPlaying: handlePlaying,
     onSegmentEnd: handleSegmentEnd,
+    // Editor preview: VideoSegment owns segment-end detection exclusively.
+    suppressSegmentEnd: editorPreview,
   };
 
   return (

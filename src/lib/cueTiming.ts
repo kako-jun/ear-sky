@@ -35,19 +35,56 @@ export function nudgeEnd(start: number, end: number, delta: number, max: number)
 /**
  * Capture the live playhead into a cue boundary (P1).
  * Returns the patch to apply, or null when the captured position would
- * collapse / invert the cue.
+ * collapse / invert the cue. `neighbours.prevStartSec` guards the linked
+ * previous cue: capturing this cue's start also moves the previous cue's
+ * end (useCueEditor linking), so the capture must keep at least
+ * MIN_CUE_SEC of the previous cue alive.
  */
 export function capturePlayhead(
   cue: { startSec: number; endSec: number },
   playhead: number,
   edge: "start" | "end",
   bounds: { min: number; max: number },
+  neighbours?: { prevStartSec?: number },
 ): { startSec: number } | { endSec: number } | null {
   const t = clampTenth(playhead, bounds.min, bounds.max);
   if (edge === "start") {
-    return t < cue.endSec ? { startSec: t } : null;
+    if (t >= cue.endSec) return null;
+    if (neighbours?.prevStartSec != null && t < neighbours.prevStartSec + MIN_CUE_SEC) {
+      return null;
+    }
+    return { startSec: t };
   }
   return t > cue.startSec ? { endSec: t } : null;
+}
+
+/**
+ * Editor-preview range-end decision, owned by VideoSegment (#20 P4).
+ * Returns what to do when the playhead reaches the active play range's
+ * end (+ post margin): loop back to the range start, pause in place, or
+ * nothing yet. Players must not run their own segment-end handling in
+ * editor mode (see playerShouldEndSegment) or they would undo this.
+ */
+export function rangeEndAction(
+  range: { start: number; end: number } | null,
+  loop: boolean,
+  t: number,
+  postMargin: number = 0.3,
+): { type: "loop"; seekTo: number } | { type: "pause" } | null {
+  if (!range || t < range.end + postMargin) return null;
+  return loop ? { type: "loop", seekTo: range.start } : { type: "pause" };
+}
+
+/**
+ * Whether a player may run its own segment-end handling (pause + notify)
+ * on this tick. In editor-preview mode VideoSegment owns end detection
+ * exclusively via onTimeUpdate/rangeEndAction, so players suppress their
+ * own handling — otherwise, at the last cue's end, the player's pause +
+ * onSegmentEnd would fire in the same tick right after onTimeUpdate and
+ * clear the active range, undoing a loop seek.
+ */
+export function playerShouldEndSegment(suppressSegmentEnd: boolean, alreadyEnded: boolean): boolean {
+  return !suppressSegmentEnd && !alreadyEnded;
 }
 
 /**

@@ -1,5 +1,6 @@
 import { useRef, useEffect, useState, forwardRef, useImperativeHandle } from "react";
 import { useI18n } from "@/i18n";
+import { playerShouldEndSegment } from "@/lib/cueTiming";
 
 const PRE_MARGIN = 5;
 const POST_MARGIN = 0.3;
@@ -21,6 +22,8 @@ interface Props {
   onPlaying?: () => void;
   onSegmentEnd?: () => void;
   onReady?: () => void;
+  /** Editor preview: VideoSegment owns segment-end detection (#20). */
+  suppressSegmentEnd?: boolean;
 }
 
 declare global {
@@ -82,6 +85,7 @@ const SoundCloudPlayer = forwardRef<SoundCloudPlayerHandle, Props>(function Soun
   onPlaying,
   onSegmentEnd,
   onReady,
+  suppressSegmentEnd = false,
 }, ref) {
   const t = useI18n();
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -99,6 +103,13 @@ const SoundCloudPlayer = forwardRef<SoundCloudPlayerHandle, Props>(function Soun
   const endSecRef = useRef(endSec);
   endSecRef.current = endSec;
   const segmentEndedRef = useRef(false);
+  const suppressRef = useRef(suppressSegmentEnd);
+  suppressRef.current = suppressSegmentEnd;
+  // Widget commands issued before READY are dropped by the widget, so a
+  // seek/play requested early is queued and flushed on READY (#20).
+  const readyRef = useRef(false);
+  const pendingSeekMsRef = useRef<number | null>(null);
+  const pendingPlayRef = useRef(false);
 
   const playStart = Math.max(0, startSec - PRE_MARGIN);
 
@@ -107,6 +118,11 @@ const SoundCloudPlayer = forwardRef<SoundCloudPlayerHandle, Props>(function Soun
       const w = widgetRef.current;
       if (!w) return;
       segmentEndedRef.current = false;
+      if (!readyRef.current) {
+        pendingSeekMsRef.current = playStart * 1000;
+        pendingPlayRef.current = true;
+        return;
+      }
       w.seekTo(playStart * 1000);
       w.play();
     },
@@ -114,16 +130,26 @@ const SoundCloudPlayer = forwardRef<SoundCloudPlayerHandle, Props>(function Soun
       const w = widgetRef.current;
       if (!w) return;
       segmentEndedRef.current = false;
+      if (!readyRef.current) {
+        pendingSeekMsRef.current = sec * 1000;
+        pendingPlayRef.current = true;
+        return;
+      }
       w.seekTo(sec * 1000);
       w.play();
     },
     pause: () => {
+      pendingPlayRef.current = false;
       widgetRef.current?.pause();
     },
     seekTo: (sec: number) => {
       const w = widgetRef.current;
       if (!w) return;
       segmentEndedRef.current = false;
+      if (!readyRef.current) {
+        pendingSeekMsRef.current = sec * 1000;
+        return;
+      }
       w.seekTo(sec * 1000);
     },
     getDuration: (cb: (sec: number) => void) => {
@@ -145,8 +171,16 @@ const SoundCloudPlayer = forwardRef<SoundCloudPlayerHandle, Props>(function Soun
       widgetRef.current = widget;
 
       widget.bind(window.SC.Widget.Events.READY, () => {
-        // Seek to segment start (auto_play=true starts from beginning)
-        widget.seekTo(playStart * 1000);
+        readyRef.current = true;
+        // Seek to segment start (auto_play=true starts from beginning);
+        // a queued editor seek/play wins over the default position.
+        const pendingSeek = pendingSeekMsRef.current;
+        pendingSeekMsRef.current = null;
+        widget.seekTo(pendingSeek ?? playStart * 1000);
+        if (pendingPlayRef.current) {
+          pendingPlayRef.current = false;
+          widget.play();
+        }
         onReadyRef.current?.();
       });
 
@@ -158,7 +192,9 @@ const SoundCloudPlayer = forwardRef<SoundCloudPlayerHandle, Props>(function Soun
         if (!data) return;
         const currentSec = data.currentPosition / 1000;
         onTimeUpdateRef.current?.(currentSec);
-        if (currentSec >= endSecRef.current + POST_MARGIN && !segmentEndedRef.current) {
+        // Editor mode: the parent owns end detection via onTimeUpdate;
+        // pausing here in the same tick would undo its loop seek (#20).
+        if (currentSec >= endSecRef.current + POST_MARGIN && playerShouldEndSegment(suppressRef.current, segmentEndedRef.current)) {
           segmentEndedRef.current = true;
           widget.pause();
           onSegmentEndRef.current?.();
@@ -172,6 +208,7 @@ const SoundCloudPlayer = forwardRef<SoundCloudPlayerHandle, Props>(function Soun
 
     return () => {
       widgetRef.current = null;
+      readyRef.current = false;
     };
   }, [trackUrl]);
 

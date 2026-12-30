@@ -27,6 +27,13 @@ describe("parseTime / formatTimePrecise round-trips (#20 P2)", () => {
     expect(parseTime("0:75.2")).toBeNull();
   });
 
+  it("rejects trailing garbage and Infinity instead of partially parsing", () => {
+    expect(parseTime("1:30abc")).toBeNull();
+    expect(parseTime("29.5abc")).toBeNull();
+    expect(parseTime("Infinity")).toBeNull();
+    expect(parseTime("29.5 ")).toBe(29.5); // surrounding whitespace is trimmed
+  });
+
   it("formats at 0.1s precision", () => {
     expect(formatTimePrecise(29.5)).toBe("0:29.5");
     expect(formatTimePrecise(0)).toBe("0:00.0");
@@ -86,6 +93,16 @@ describe("set start/end from playhead (#20 P1)", () => {
   it("clamps captures to bounds", () => {
     expect(capturePlayhead(cue, -5, "start", bounds)).toEqual({ startSec: 0 });
     expect(capturePlayhead(cue, 999, "end", bounds)).toEqual({ endSec: 300 });
+  });
+
+  it("rejects a start capture that would collapse the previous cue (#20 should-fix)", () => {
+    // Cue 2 starts at 29.5; cue 1 starts at 25. Capturing cue 2's start at
+    // 25.0 would move cue 1's end to 25.0 and silently zero it out.
+    const cue2 = { startSec: 29.5, endSec: 34 };
+    expect(capturePlayhead(cue2, 25.0, "start", bounds, { prevStartSec: 25 })).toBeNull();
+    expect(capturePlayhead(cue2, 25.1, "start", bounds, { prevStartSec: 25 })).toEqual({ startSec: 25.1 });
+    // Without neighbour info the own-cue check still applies.
+    expect(capturePlayhead(cue2, 25.0, "start", bounds)).toEqual({ startSec: 25 });
   });
 });
 

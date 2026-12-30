@@ -63,8 +63,8 @@ export default function PostEditor({ onPublished, initialDraftId }: Props) {
   const handleSeek = useCallback((sec: number) => {
     previewControlRef.current?.seekTo(sec);
   }, []);
-  const handlePlayCue = useCallback((cue: { startSec: number; endSec: number }) => {
-    previewControlRef.current?.playRange(cue.startSec, cue.endSec);
+  const handlePlayCue = useCallback((cue: { startSec: number; endSec: number }, index: number) => {
+    previewControlRef.current?.playRange(cue.startSec, cue.endSec, index);
   }, []);
   const handleStep = useCallback((delta: number) => {
     previewControlRef.current?.step(delta);

@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import type { SubtitleCue } from "@/types";
+import { MIN_CUE_SEC } from "@/lib/cueTiming";
 import type { CueInput, PostData } from "@/components/post-editor/types";
 
 const MAX_CUES = 3;
@@ -57,7 +58,15 @@ export function useCueEditor(videoDuration: number) {
       next[index] = { ...next[index], ...patch };
 
       if (patch.startSec != null && index > 0) {
-        next[index - 1] = { ...next[index - 1], endSec: patch.startSec };
+        // Linking moves the previous cue's end to this start — never let
+        // that collapse the previous cue below the minimum duration
+        // (the API silently drops duration<=0 cues).
+        const minStart = prev[index - 1].startSec + MIN_CUE_SEC;
+        const effectiveStart = Math.max(patch.startSec, minStart);
+        if (effectiveStart !== patch.startSec) {
+          next[index] = { ...next[index], startSec: effectiveStart };
+        }
+        next[index - 1] = { ...next[index - 1], endSec: effectiveStart };
       }
 
       for (let i = index + 1; i < next.length; i++) {

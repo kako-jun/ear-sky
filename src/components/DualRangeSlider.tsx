@@ -1,6 +1,6 @@
 import { useRef, useCallback, useEffect, useState } from "react";
 import { formatTimePrecise, parseTime } from "@/lib/video";
-import { clampTenth, MIN_CUE_SEC, STEP_LARGE, STEP_SMALL } from "@/lib/cueTiming";
+import { clampTenth, MIN_CUE_SEC, nudgeEnd, nudgeStart, STEP_LARGE, STEP_SMALL } from "@/lib/cueTiming";
 import { useI18n } from "@/i18n";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 
@@ -121,20 +121,20 @@ export default function DualRangeSlider({
     (thumb: "start" | "end", delta: number) => {
       const { startVal: s, endVal: en } = valuesRef.current;
       if (thumb === "start") {
-        const next = clamp(s + delta);
-        if (next < en) {
+        const next = nudgeStart(s, en, delta, min);
+        if (next !== s) {
           onStartChange(next);
           onSeek?.(next);
         }
       } else {
-        const next = clamp(en + delta);
-        if (next > s) {
+        const next = nudgeEnd(s, en, delta, max);
+        if (next !== en) {
           onEndChange(next);
           onSeek?.(next);
         }
       }
     },
-    [clamp, onStartChange, onEndChange, onSeek]
+    [min, max, onStartChange, onEndChange, onSeek]
   );
 
   const commitInput = useCallback(

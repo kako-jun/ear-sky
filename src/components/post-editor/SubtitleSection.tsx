@@ -22,7 +22,7 @@ interface SubtitleSectionProps {
   onLoopChange: (loop: boolean) => void;
   onSlowPlaybackChange: (slow: boolean) => void;
   onSeek: (sec: number) => void;
-  onPlayCue: (cue: CueInput) => void;
+  onPlayCue: (cue: CueInput, index: number) => void;
   onStep: (delta: number) => void;
   onUpdateCue: (index: number, patch: Partial<CueInput>) => void;
   onAddCue: () => void;
@@ -71,7 +71,13 @@ export function SubtitleSection({
           ? zoomWindow(cue, index === 0 ? 0 : cues[0].startSec, sliderMax)
           : { min: index === 0 ? 0 : cues[0].startSec, max: sliderMax };
         const capture = (edge: "start" | "end") => {
-          const patch = capturePlayhead(cue, currentTime, edge, { min: range.min, max: sliderMax });
+          const patch = capturePlayhead(
+            cue,
+            currentTime,
+            edge,
+            { min: range.min, max: range.max },
+            { prevStartSec: index > 0 ? cues[index - 1].startSec : undefined },
+          );
           if (patch) onUpdateCue(index, patch);
         };
         return (
@@ -99,7 +105,7 @@ export function SubtitleSection({
               SoundCloud/Niconico: the capability difference is absorbed
               inside the same slot, never a platform-specific panel. */}
           <div className="flex items-center gap-1.5 flex-wrap">
-            <button type="button" className={btnClass} onClick={() => onPlayCue(cue)}>
+            <button type="button" className={btnClass} onClick={() => onPlayCue(cue, index)}>
               <Play size={12} />
               {t.editor.playCue}
             </button>
