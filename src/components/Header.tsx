@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useI18n, useI18nState } from "@/i18n";
 import { Globe } from "lucide-react";
+import WaveformDivider from "@/components/motifs/WaveformDivider";
 
 const SHRINK_AT = 80;
 const EXPAND_AT = 40;
@@ -86,8 +87,8 @@ export default function Header({ shrunk }: { shrunk: boolean }) {
           {t.header.subtitle}
         </p>
 
-        {/* Decorative neon line */}
-        <div className="mt-4 mx-auto max-w-xs h-px bg-gradient-to-r from-transparent via-neon-pink/40 to-transparent" aria-hidden="true" />
+        {/* Decorative waveform line (sound motif, Issue #24) */}
+        <WaveformDivider className="mt-4 mx-auto block w-full max-w-xs h-3" />
       </div>
     </header>
   );

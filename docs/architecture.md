@@ -237,3 +237,14 @@ UNIQUE(post_id, tag). 10 valid tags: anime/game/vocaloid/movie/drama/cm/rock/pop
 - Icon: Copilot cloud-cat-ear mascot
 - `prefers-reduced-motion` supported
 - Mobile: `100lvh` prevents address bar jitter
+- Sound motifs (Issue #24): the theme is DJ sound/voices flowing through the
+  neon night. Shared components in `src/components/motifs/` — `WaveformDivider`
+  (static pink×cyan waveform replacing the plain hairlines under the header
+  subtitle, above the feed, and at the top of the footer), `EqualizerBars`
+  (shown only while a post is playing; the one moving motif on list screens),
+  `WaveformLoader` (replaces the generic spinner in VideoSegment). Section
+  headings carry one small note/speaker icon each (Mic on Pickup, Music2 on
+  the feed, Speaker on Hall of Fame), an active subtitle cue gets a small ♪
+  at its left edge, and the empty state has notes drifting around the icon.
+  Guardrail: at most one moving + one quiet motif per screen; every motif
+  animation freezes static under `prefers-reduced-motion`.

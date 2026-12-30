@@ -6,7 +6,9 @@ import YouTubePlayer, { YouTubePlayerHandle, preloadYTApi } from "./YouTubePlaye
 import NiconicoPlayer, { NiconicoPlayerHandle } from "./NiconicoPlayer";
 import SoundCloudPlayer, { SoundCloudPlayerHandle } from "./SoundCloudPlayer";
 import Subtitle from "./Subtitle";
-import { Play, Loader2 } from "lucide-react";
+import { Play } from "lucide-react";
+import WaveformLoader from "./motifs/WaveformLoader";
+import EqualizerBars from "./motifs/EqualizerBars";
 
 interface Props {
   videoUrl: string;
@@ -148,6 +150,11 @@ export default function VideoSegment({
             {...playerProps}
           />
           {expanded && <Subtitle cues={activeCues} currentTime={currentTime} />}
+          {hasPlayed && (
+            <div className="absolute top-2 right-2 z-20 pointer-events-none bg-black/40 rounded-md px-1.5 py-1">
+              <EqualizerBars />
+            </div>
+          )}
           {/* Show the unified Play button whenever playback has not started yet.
               This is decoupled from `expanded`: a deep-linked (autoExpand) Niconico
               card is expanded from the start but still needs the button so the
@@ -172,7 +179,7 @@ export default function VideoSegment({
                 <div className="w-full h-full bg-black/30 rounded-lg" />
               )}
               <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center gap-1 text-white/80 rounded-lg">
-                {nicoReady ? <Play size={36} /> : <Loader2 size={36} className="animate-spin" />}
+                {nicoReady ? <Play size={36} /> : <WaveformLoader />}
                 <span className="text-xs text-white/60">
                   {formatTime(startSec)} 〜 {formatTime(endSec)}
                 </span>
@@ -194,7 +201,13 @@ export default function VideoSegment({
 
           {!hasPlayed && (
             <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/40 rounded-lg pointer-events-none">
-              <Loader2 size={36} className="animate-spin text-white/70" />
+              <WaveformLoader />
+            </div>
+          )}
+
+          {hasPlayed && (
+            <div className="absolute top-2 right-2 z-20 pointer-events-none bg-black/40 rounded-md px-1.5 py-1">
+              <EqualizerBars />
             </div>
           )}
 

@@ -16,7 +16,8 @@ import Toast from "@/components/Toast";
 import PickupCorner from "@/components/PickupCorner";
 import NightBackground from "@/components/NightBackground";
 import PwaInstallPrompt from "@/components/PwaInstallPrompt";
-import { Sparkles, Award, PenLine, ChevronDown, Search, X } from "lucide-react";
+import { Sparkles, Award, PenLine, ChevronDown, Search, X, Music2, Speaker } from "lucide-react";
+import WaveformDivider from "@/components/motifs/WaveformDivider";
 
 type Tab = "feed" | "fame" | "search" | "post";
 type ToastState = { message: string; type: "success" | "error" } | null;
@@ -294,12 +295,12 @@ function AppInner() {
             <PickupCorner />
 
             <div className="py-6">
-              <div className="mx-auto max-w-xs h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+              <WaveformDivider className="mx-auto block w-full max-w-xs h-3" />
             </div>
 
             <div id="new-posts" className="text-center space-y-1 scroll-mt-24">
               <h2 className="text-lg font-bold neon-text-blue flex items-center justify-center gap-2">
-                <Sparkles size={18} aria-hidden="true" />
+                <Music2 size={18} aria-hidden="true" />
                 {t.feed.newPosts}
               </h2>
               {feedTotal > 0 && (
@@ -335,7 +336,10 @@ function AppInner() {
         {tab === "fame" && (
           <>
             <div className="text-center space-y-1">
-              <h2 className="text-lg font-bold neon-text">{t.fame.title}</h2>
+              <h2 className="text-lg font-bold neon-text flex items-center justify-center gap-2">
+                <Speaker size={18} aria-hidden="true" />
+                {t.fame.title}
+              </h2>
               {fameTotal > 0 && (
                 <p className="text-xs text-white/40">
                   {t.feed.showingOf.replace("{count}", String(famePage * PAGE_SIZE + 1) + "-" + String(Math.min((famePage + 1) * PAGE_SIZE, fameTotal))).replace("{total}", String(fameTotal))}
