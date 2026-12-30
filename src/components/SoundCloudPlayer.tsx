@@ -6,6 +6,11 @@ const POST_MARGIN = 0.3;
 
 export interface SoundCloudPlayerHandle {
   play: () => void;
+  playAt: (sec: number) => void;
+  pause: () => void;
+  seekTo: (sec: number) => void;
+  getDuration: (cb: (sec: number) => void) => void;
+  getPosition: (cb: (sec: number) => void) => void;
 }
 
 interface Props {
@@ -104,6 +109,28 @@ const SoundCloudPlayer = forwardRef<SoundCloudPlayerHandle, Props>(function Soun
       segmentEndedRef.current = false;
       w.seekTo(playStart * 1000);
       w.play();
+    },
+    playAt: (sec: number) => {
+      const w = widgetRef.current;
+      if (!w) return;
+      segmentEndedRef.current = false;
+      w.seekTo(sec * 1000);
+      w.play();
+    },
+    pause: () => {
+      widgetRef.current?.pause();
+    },
+    seekTo: (sec: number) => {
+      const w = widgetRef.current;
+      if (!w) return;
+      segmentEndedRef.current = false;
+      w.seekTo(sec * 1000);
+    },
+    getDuration: (cb: (sec: number) => void) => {
+      widgetRef.current?.getDuration((ms) => cb(ms / 1000));
+    },
+    getPosition: (cb: (sec: number) => void) => {
+      widgetRef.current?.getPosition((ms) => cb(ms / 1000));
     },
   }), [playStart]);
 

@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { parseVideoUrl } from "@/lib/video";
+import { FALLBACK_DURATION } from "@/lib/cueTiming";
+import type { PreviewPlayerControl } from "./VideoSegment";
 import { saveDraft, getAllDrafts, deleteDraft, getStorageValue, setStorageValue } from "@/lib/storage";
 import { fetchVideoTitle, splitArtistTitle } from "@/lib/oembed";
 import { useI18n, useI18nState } from "@/i18n";
@@ -38,8 +40,39 @@ export default function PostEditor({ onPublished, initialDraftId }: Props) {
   const [savedMsg, setSavedMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const videoDuration = 300;
+  // Cue timing editor (#20): real duration reported by the preview player
+  // (YouTube/SoundCloud), live playhead, loop and slow/step state. The
+  // fallback duration stays until a player reports a real one (Niconico
+  // exposes none, so it keeps the fallback — the UI shape is identical).
+  const [reportedDuration, setReportedDuration] = useState<number | null>(null);
+  const [previewTime, setPreviewTime] = useState(0);
+  const [loopPreview, setLoopPreview] = useState(false);
+  const [slowPlayback, setSlowPlayback] = useState(false);
+  const previewControlRef = useRef<PreviewPlayerControl | null>(null);
+
+  const videoDuration = reportedDuration ?? FALLBACK_DURATION;
   const parsed = useMemo(() => parseVideoUrl(url), [url]);
+
+  // A new video means the old duration/playhead no longer apply.
+  useEffect(() => {
+    setReportedDuration(null);
+    setPreviewTime(0);
+    setSlowPlayback(false);
+  }, [parsed?.videoId]);
+
+  const handleSeek = useCallback((sec: number) => {
+    previewControlRef.current?.seekTo(sec);
+  }, []);
+  const handlePlayCue = useCallback((cue: { startSec: number; endSec: number }) => {
+    previewControlRef.current?.playRange(cue.startSec, cue.endSec);
+  }, []);
+  const handleStep = useCallback((delta: number) => {
+    previewControlRef.current?.step(delta);
+  }, []);
+  const handleSlowPlaybackChange = useCallback((slow: boolean) => {
+    setSlowPlayback(slow);
+    previewControlRef.current?.setSlowPlayback(slow);
+  }, []);
   const {
     cues,
     maxCues,
@@ -161,7 +194,15 @@ export default function PostEditor({ onPublished, initialDraftId }: Props) {
       />
 
       {parsed && parsed.platform !== "other" && (
-        <PostCard post={previewPost} preview />
+        <PostCard
+          post={previewPost}
+          preview
+          editorPreview
+          previewControlRef={previewControlRef}
+          onPreviewTimeChange={setPreviewTime}
+          onPreviewDurationChange={setReportedDuration}
+          loopPreview={loopPreview}
+        />
       )}
 
       {parsed && parsed.platform !== "other" && (
@@ -188,7 +229,16 @@ export default function PostEditor({ onPublished, initialDraftId }: Props) {
           t={t}
           cues={cues}
           maxCues={maxCues}
-          videoDuration={videoDuration}
+          reportedDuration={reportedDuration}
+          currentTime={previewTime}
+          supportsRate={parsed.platform === "youtube"}
+          loop={loopPreview}
+          slowPlayback={slowPlayback}
+          onLoopChange={setLoopPreview}
+          onSlowPlaybackChange={handleSlowPlaybackChange}
+          onSeek={handleSeek}
+          onPlayCue={handlePlayCue}
+          onStep={handleStep}
           onUpdateCue={updateCue}
           onAddCue={addCue}
           onRemoveCue={removeCue}

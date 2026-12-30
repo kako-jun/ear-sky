@@ -15,6 +15,9 @@ export interface YouTubePlayerHandle {
   seekTo: (sec: number) => void;
   getDuration: () => number;
   play: () => void;
+  playAt: (sec: number) => void;
+  pause: () => void;
+  setPlaybackRate: (rate: number) => void;
 }
 
 interface Props {
@@ -94,6 +97,18 @@ const YouTubePlayer = forwardRef<YouTubePlayerHandle, Props>(function YouTubePla
       if (!p) return;
       p.seekTo(playStart, true);
       p.playVideo();
+    },
+    playAt: (sec: number) => {
+      const p = playerRef.current;
+      if (!p) return;
+      p.seekTo(sec, true);
+      p.playVideo();
+    },
+    pause: () => {
+      playerRef.current?.pauseVideo();
+    },
+    setPlaybackRate: (rate: number) => {
+      playerRef.current?.setPlaybackRate(rate);
     },
   }));
 

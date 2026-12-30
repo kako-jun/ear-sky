@@ -10,6 +10,9 @@ const HINT_AUTO_HIDE_MS = 6000;
 export interface NiconicoPlayerHandle {
   /** Send seek + play to the embed (must be called inside a user-activation handler). */
   play: () => void;
+  playAt: (sec: number) => void;
+  pause: () => void;
+  seekTo: (sec: number) => void;
 }
 
 interface Props {
@@ -105,6 +108,13 @@ const NiconicoPlayer = forwardRef<NiconicoPlayerHandle, Props>(function Niconico
   };
 
   useImperativeHandle(ref, () => ({
+    pause: () => {
+      sendToNico("pause");
+    },
+    seekTo: (sec: number) => {
+      endedRef.current = false;
+      sendToNico("seek", { time: Math.floor(sec * 1000) });
+    },
     play: () => {
       endedRef.current = false;
       startedRef.current = false;
@@ -118,6 +128,19 @@ const NiconicoPlayer = forwardRef<NiconicoPlayerHandle, Props>(function Niconico
       fallbackTimerRef.current = setTimeout(() => {
         setShowHint(true);
         // Auto-fade the hint so it doesn't linger indefinitely.
+        hintHideTimerRef.current = setTimeout(() => setShowHint(false), HINT_AUTO_HIDE_MS);
+      }, AUTOPLAY_FALLBACK_MS);
+    },
+    playAt: (sec: number) => {
+      endedRef.current = false;
+      startedRef.current = false;
+      setShowHint(false);
+      sendToNico("seek", { time: Math.floor(sec * 1000) });
+      sendToNico("play");
+      if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+      if (hintHideTimerRef.current) clearTimeout(hintHideTimerRef.current);
+      fallbackTimerRef.current = setTimeout(() => {
+        setShowHint(true);
         hintHideTimerRef.current = setTimeout(() => setShowHint(false), HINT_AUTO_HIDE_MS);
       }, AUTOPLAY_FALLBACK_MS);
     },

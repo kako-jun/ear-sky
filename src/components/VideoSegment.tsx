@@ -8,6 +8,19 @@ import SoundCloudPlayer, { SoundCloudPlayerHandle } from "./SoundCloudPlayer";
 import Subtitle from "./Subtitle";
 import { Play, Loader2 } from "lucide-react";
 
+/** Imperative surface the cue editor uses to drive the preview player (#20). */
+export interface PreviewPlayerControl {
+  seekTo: (sec: number) => void;
+  /** Play exactly [start, end]; at the end the preview pauses (or loops). */
+  playRange: (start: number, end: number) => void;
+  pause: () => void;
+  /** Pause, then step the playhead by delta seconds (frame-step, P6). */
+  step: (delta: number) => void;
+  /** YouTube only: 0.5x / 1x. Other platforms absorb the difference in step(). */
+  setSlowPlayback: (slow: boolean) => void;
+  supportsRate: boolean;
+}
+
 interface Props {
   videoUrl: string;
   startSec: number;
@@ -17,6 +30,12 @@ interface Props {
   stoppable?: boolean;
   onCueReached?: () => void;
   onPlay?: () => void;
+  /** Editor preview mode (#20): never collapse at segment end; expose control. */
+  editorPreview?: boolean;
+  previewControlRef?: React.MutableRefObject<PreviewPlayerControl | null>;
+  onPreviewTimeChange?: (sec: number) => void;
+  onPreviewDurationChange?: (sec: number) => void;
+  loopPreview?: boolean;
 }
 
 /**
@@ -41,6 +60,11 @@ export default function VideoSegment({
   stoppable = false,
   onCueReached,
   onPlay,
+  editorPreview = false,
+  previewControlRef,
+  onPreviewTimeChange,
+  onPreviewDurationChange,
+  loopPreview = false,
 }: Props) {
   const t = useI18n();
   const [currentTime, setCurrentTime] = useState(0);
@@ -51,6 +75,13 @@ export default function VideoSegment({
   const [nicoThumbnail, setNicoThumbnail] = useState<string | null>(null);
   const cueReachedRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const currentTimeRef = useRef(0);
+  const activeRangeRef = useRef<{ start: number; end: number } | null>(null);
+  const pendingSeekRef = useRef<number | null>(null);
+  const loopPreviewRef = useRef(loopPreview);
+  loopPreviewRef.current = loopPreview;
+  const editorPreviewRef = useRef(editorPreview);
+  editorPreviewRef.current = editorPreview;
 
   const ytRef = useRef<YouTubePlayerHandle>(null);
   const nicoRef = useRef<NiconicoPlayerHandle>(null);
@@ -85,8 +116,42 @@ export default function VideoSegment({
     setNicoReady(false);
   }, [parsed?.videoId]);
 
+  const pauseActivePlayer = useCallback(() => {
+    ytRef.current?.pause();
+    scRef.current?.pause();
+    nicoRef.current?.pause();
+  }, []);
+
+  const seekActivePlayer = useCallback((sec: number) => {
+    ytRef.current?.seekTo(sec);
+    scRef.current?.seekTo(sec);
+    nicoRef.current?.seekTo(sec);
+  }, []);
+
+  const playActivePlayerAt = useCallback((sec: number) => {
+    if (nicoRef.current) {
+      nicoRef.current.playAt(sec);
+      return;
+    }
+    ytRef.current?.playAt(sec);
+    scRef.current?.playAt(sec);
+  }, []);
+
   const handleTimeUpdate = useCallback((t: number) => {
+    currentTimeRef.current = t;
     setCurrentTime(t);
+    onPreviewTimeChange?.(t);
+    // Editor preview: a per-cue play range ends here — pause (or loop)
+    // without collapsing, so replay is instant and iframes stay mounted.
+    const range = activeRangeRef.current;
+    if (editorPreviewRef.current && range && t >= range.end + 0.3) {
+      if (loopPreviewRef.current) {
+        playActivePlayerAt(range.start);
+      } else {
+        activeRangeRef.current = null;
+        pauseActivePlayer();
+      }
+    }
     if (onCueReached && !cueReachedRef.current && cues.length > 0) {
       const lastCue = cues[cues.length - 1];
       const lastCueEnd = lastCue.showAt + lastCue.duration;
@@ -95,14 +160,88 @@ export default function VideoSegment({
         onCueReached();
       }
     }
-  }, [cues, onCueReached]);
+  }, [cues, onCueReached, onPreviewTimeChange, pauseActivePlayer, playActivePlayerAt]);
+
+  const reportDuration = useCallback(() => {
+    if (!onPreviewDurationChange) return;
+    const ytDuration = ytRef.current?.getDuration() || 0;
+    if (ytDuration > 0) {
+      onPreviewDurationChange(ytDuration);
+      return;
+    }
+    scRef.current?.getDuration((sec) => {
+      if (sec > 0) onPreviewDurationChange(sec);
+    });
+  }, [onPreviewDurationChange]);
 
   const handlePlaying = useCallback(() => {
     setHasPlayed(true);
+    reportDuration();
+    if (pendingSeekRef.current != null) {
+      const sec = pendingSeekRef.current;
+      pendingSeekRef.current = null;
+      seekActivePlayer(sec);
+    }
     onPlay?.();
-  }, [onPlay]);
+  }, [onPlay, reportDuration, seekActivePlayer]);
+
+  // Editor control surface (P1/P3/P4/P6): one shape for every platform.
+  useEffect(() => {
+    if (!previewControlRef) return;
+    previewControlRef.current = {
+      supportsRate: parsed?.platform === "youtube",
+      seekTo: (sec: number) => {
+        if (parsed?.platform === "niconico") {
+          nicoRef.current?.seekTo(sec);
+          return;
+        }
+        if (!expanded) {
+          pendingSeekRef.current = sec;
+          setExpanded(true);
+          return;
+        }
+        seekActivePlayer(sec);
+      },
+      playRange: (start: number, end: number) => {
+        activeRangeRef.current = { start, end };
+        if (parsed?.platform === "niconico") {
+          setExpanded(true);
+          nicoRef.current?.playAt(start);
+          return;
+        }
+        if (!expanded) {
+          pendingSeekRef.current = start;
+          setExpanded(true);
+          // Mount-on-click players autoplay the full segment; the range
+          // end is still enforced by handleTimeUpdate.
+          return;
+        }
+        playActivePlayerAt(start);
+      },
+      pause: pauseActivePlayer,
+      step: (delta: number) => {
+        pauseActivePlayer();
+        const next = Math.max(0, currentTimeRef.current + delta);
+        seekActivePlayer(next);
+        currentTimeRef.current = next;
+        setCurrentTime(next);
+        onPreviewTimeChange?.(next);
+      },
+      setSlowPlayback: (slow: boolean) => {
+        ytRef.current?.setPlaybackRate(slow ? 0.5 : 1);
+      },
+    };
+  });
 
   const handleSegmentEnd = useCallback(() => {
+    if (editorPreviewRef.current) {
+      // Editing: stay mounted and paused at the end so play()/playRange()
+      // can replay immediately without remounting the iframes (P4).
+      // Posted cards keep the collapse behaviour below.
+      activeRangeRef.current = null;
+      cueReachedRef.current = false;
+      return;
+    }
     setExpanded(false);
     setCurrentTime(0);
     setHasPlayed(false);
