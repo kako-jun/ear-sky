@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
 import type { Post } from "@/types";
+import { MIN_CUE_SEC } from "@/lib/cueTiming";
 import type { parseVideoUrl } from "@/lib/video";
 import type { CueInput, PostData } from "@/components/post-editor/types";
 
@@ -43,7 +44,11 @@ export function usePostPayload({
   // them too; this blocks the form side.
   const isSupportedPlatform = parsed !== null && parsed.platform !== "other";
   const canPreview = isSupportedPlatform && cues[0].endSec > cues[0].startSec;
-  const canSubmit = canPreview && cues.every((cue) => cue.text.trim().length > 0);
+  const canSubmit = canPreview
+    && cues.every((cue) => cue.text.trim().length > 0)
+    // Every cue must keep the minimum duration — the API silently drops
+    // duration<=0 cues while returning 201, so block submission instead.
+    && cues.every((cue) => cue.endSec - cue.startSec >= MIN_CUE_SEC - 1e-9);
 
   const previewPost: Post = useMemo(() => ({
     id: "preview",

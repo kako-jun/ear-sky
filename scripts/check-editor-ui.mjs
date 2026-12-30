@@ -75,6 +75,20 @@ try {
   await page.locator("#post-editor-comment").fill("A classic kitchen hallucination");
   await page.locator("#post-editor-nickname").fill("tester");
   await page.locator("#post-editor-delete-key").fill("secret");
+
+  // #20: precise timing controls are present with their i18n labels, and a
+  // sub-second value typed into the start-time input reaches the payload.
+  for (const name of [/Play this cue only|このcueだけ再生/, /Loop|ループ/, /Set start to current position|今の位置を開始に/, /Set end to current position|今の位置を終了に/, /Zoom around cue|前後をズーム/, /0\.5x speed|0\.5倍速/]) {
+    const control = page.getByRole("button", { name }).first();
+    await control.waitFor();
+  }
+  const startInput = page.locator('input[aria-label="Start time"], input[aria-label="開始時刻"]');
+  await startInput.fill("0:42.5");
+  await startInput.press("Enter");
+  const startShown = await startInput.inputValue();
+  if (startShown !== "0:42.5") {
+    throw new Error(`Start time input did not keep sub-second value: ${startShown}`);
+  }
   await page.getByRole("button", { name: /Anime|アニメ/ }).click();
   await page.getByRole("button", { name: /Pop|ポップ/ }).click();
   await page.getByRole("button", { name: /Metal|メタル/ }).click();
@@ -128,7 +142,7 @@ try {
   const expectedPayload = {
     platform: "youtube",
     videoId: "dQw4w9WgXcQ",
-    startSec: 42,
+    startSec: 42.5,
     endSec: 47,
     misheardText: "Never gonna give you soup",
     originalText: "Never gonna give you up",
@@ -148,7 +162,7 @@ try {
     throw new Error(`Expected one submitted cue, got ${JSON.stringify(submittedPayload.cues)}`);
   }
   const [cue] = submittedPayload.cues;
-  if (cue.text !== "Never gonna give you soup" || cue.originalText !== "Never gonna give you up" || cue.showAt !== 42 || cue.duration !== 5) {
+  if (cue.text !== "Never gonna give you soup" || cue.originalText !== "Never gonna give you up" || cue.showAt !== 42.5 || cue.duration !== 4.5) {
     throw new Error(`Submitted cue mismatch: ${JSON.stringify(cue)}`);
   }
   if (!Array.isArray(submittedPayload.tags) || submittedPayload.tags.join(",") !== "anime,pop,metal") {

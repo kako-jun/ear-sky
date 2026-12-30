@@ -168,6 +168,14 @@ The header uses `position: fixed` (not sticky) with a spacer div measured once o
 - Submit/preview payload construction lives in `usePostPayload`
 - Form sections live under `src/components/post-editor/`; `PostEditor.tsx` orchestrates state, drafts, and submission
 
+### Cue timing precision (#20)
+
+- The editor quantises to **0.1s** (`src/lib/cueTiming.ts`); the DB/API/subtitle sweep already carry float seconds end-to-end, so the editor was the only bottleneck. `formatTime` stays whole-second for other surfaces; the editor uses `formatTimePrecise` and the (previously unused) `parseTime`, which now accepts `0:29.5`
+- Drag-seek is wired end-to-end: `DualRangeSlider.onSeek` (throttled, definitive seek on release) → `SubtitleSection` → `PostEditor` → preview `VideoSegment`'s `PreviewPlayerControl` → each player's handle (`seekTo` added to SoundCloud/Niconico; YouTube already had it)
+- In editor-preview mode `VideoSegment` owns segment-end detection exclusively (players suppress their own end handling via `suppressSegmentEnd`) and does **not** collapse at segment end — it pauses in place so a cue can be replayed or looped instantly without remounting the YouTube/SoundCloud iframes. Posted cards keep the collapse behaviour
+- Duration: YouTube `getDuration` / SoundCloud `getDuration` are reported up from the preview player; Niconico exposes none and falls back to 300s. A zoomed slider window (±20s around the cue) raises drag resolution
+- Platform differences are absorbed inside the same control slot at the same position: YouTube renders one button there (0.5x rate) and SoundCloud/Niconico render two (±0.1s pause-state frame-step) — a sanctioned content difference inside the shared slot, never platform-specific panels
+
 ## Regression Checks
 
 - `npm run test:unit`: Hono API validation, platform/URL/time/cue rejection, curated reaction rejection, tag filtering, Niconico timestamped links
