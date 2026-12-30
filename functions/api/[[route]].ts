@@ -283,7 +283,7 @@ app.post("/posts", async (c) => {
   }
 
   // Validate video ID for URL-based platforms
-  if (platform === "other" || platform === "soundcloud") {
+  if (platform === "soundcloud") {
     const safeVideoId = sanitizeUrl(videoId);
     if (!safeVideoId) return c.json({ error: "invalid video URL" }, 400);
   }
@@ -310,7 +310,7 @@ app.post("/posts", async (c) => {
       id,
       truncate(safeUrl, MAX_URL),
       platform,
-      truncate((platform === "other" || platform === "soundcloud") ? (sanitizeUrl(videoId) ?? videoId) : videoId, MAX_URL),
+      truncate(platform === "soundcloud" ? (sanitizeUrl(videoId) ?? videoId) : videoId, MAX_URL),
       start,
       end,
       truncate(String(misheardText).trim(), MAX_TEXT),

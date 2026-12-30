@@ -85,8 +85,10 @@ describe("i18n messages for #19 unsupported-platform notice", () => {
 
   it("editor.urlUnsupported names the supported platforms in both en and ja", () => {
     expect(en.editor.urlUnsupported).toContain("YouTube");
+    expect(en.editor.urlUnsupported).toContain("niconico");
     expect(en.editor.urlUnsupported).toContain("SoundCloud");
     expect(ja.editor.urlUnsupported).toContain("YouTube");
+    expect(ja.editor.urlUnsupported).toContain("ニコニコ");
     expect(ja.editor.urlUnsupported).toContain("SoundCloud");
   });
 });
