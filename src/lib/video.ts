@@ -85,16 +85,38 @@ export function formatTime(sec: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
+/** Round to the editor's 0.1-second granularity, avoiding float dust. */
+export function roundToTenth(sec: number): number {
+  return Math.round(sec * 10) / 10;
+}
+
 /**
- * Parse MM:SS or seconds string to number
+ * Format seconds with 0.1s precision, e.g. 29.5 -> "0:29.5".
+ * Used only by the cue editor; other surfaces keep formatTime's
+ * whole-second display.
+ */
+export function formatTimePrecise(sec: number): string {
+  const rounded = roundToTenth(Math.max(0, sec));
+  const m = Math.floor(rounded / 60);
+  const s = rounded - m * 60;
+  const sInt = Math.floor(s);
+  const tenth = Math.round((s - sInt) * 10);
+  return `${m}:${sInt.toString().padStart(2, "0")}.${tenth}`;
+}
+
+/**
+ * Parse MM:SS or seconds string to number.
+ * Accepts sub-second values: "0:29.5" and "29.5" both parse to 29.5.
  */
 export function parseTime(input: string): number | null {
   const trimmed = input.trim();
 
-  // MM:SS format
-  const colonMatch = trimmed.match(/^(\d+):(\d{1,2})$/);
+  // MM:SS[.t] format
+  const colonMatch = trimmed.match(/^(\d+):(\d{1,2}(?:\.\d+)?)$/);
   if (colonMatch) {
-    return parseInt(colonMatch[1]) * 60 + parseInt(colonMatch[2]);
+    const sec = parseFloat(colonMatch[2]);
+    if (sec >= 60) return null;
+    return parseInt(colonMatch[1]) * 60 + sec;
   }
 
   // Seconds only
