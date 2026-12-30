@@ -641,7 +641,7 @@ try {
     await play.waitFor({ state: "visible", timeout: 30_000 });
     await play.evaluate((el) => el.click());
     const buttons = [
-      page.locator(`#post-${post.id}`).getByRole("button", { name: "シェア" }),
+      page.locator(`#post-${post.id} article`).getByRole("button", { name: "シェア" }),
       pickupArticle.getByRole("button", { name: "シェア" }),
     ];
     for (const [i, button] of buttons.entries()) {

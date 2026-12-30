@@ -92,7 +92,7 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
           {post.era && (
             <span className="ml-1.5 text-white/55">({post.era})</span>
           )}
-          <span className="ml-1.5 text-white/30">{post.sourceLang.toUpperCase()}→{post.targetLang.toUpperCase()}</span>
+          <span className="ml-1.5 text-white/55">{post.sourceLang.toUpperCase()}→{post.targetLang.toUpperCase()}</span>
         </p>
       </div>
 
@@ -116,7 +116,7 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
 
       {/* Reveal — only after playback reaches cue region */}
       {!revealed ? (
-        <div className="w-full py-3 rounded-lg border border-white/10 text-white/40 text-sm
+        <div className="w-full py-3 rounded-lg border border-white/10 text-white/55 text-sm
                         flex items-center justify-center gap-2">
           <Eye size={16} />
           {t.postCard.revealHint}
@@ -202,7 +202,7 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
 
       {/* Delete */}
       {!preview && deleted && (
-        <p className="text-xs text-white/30 text-center py-2">{t.postCard.deleted}</p>
+        <p className="text-xs text-white/55 text-center py-2">{t.postCard.deleted}</p>
       )}
       {!preview && !deleted && (
         showDeleteInput ? (
