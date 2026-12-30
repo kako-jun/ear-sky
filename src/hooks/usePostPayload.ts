@@ -38,7 +38,11 @@ export function usePostPayload({
 }: UsePostPayloadParams) {
   const playStartSec = cues[0].startSec;
   const playEndSec = cues[cues.length - 1].endSec;
-  const canPreview = parsed !== null && cues[0].endSec > cues[0].startSec;
+  // "other" URLs are not postable: no player API means timed subtitle
+  // playback is impossible for them (Issues #17, #19). The API rejects
+  // them too; this blocks the form side.
+  const isSupportedPlatform = parsed !== null && parsed.platform !== "other";
+  const canPreview = isSupportedPlatform && cues[0].endSec > cues[0].startSec;
   const canSubmit = canPreview && cues.every((cue) => cue.text.trim().length > 0);
 
   const previewPost: Post = useMemo(() => ({
@@ -67,7 +71,7 @@ export function usePostPayload({
   }), [url, parsed, playStartSec, playEndSec, cues, subtitleCues, artistName, songTitle, sourceLang, targetLang, nickname, era, comment, tags]);
 
   const buildData = useCallback((): PostData | null => {
-    if (!parsed) return null;
+    if (!parsed || parsed.platform === "other") return null;
     const firstCue = cues[0];
     const lastCue = cues[cues.length - 1];
     return {

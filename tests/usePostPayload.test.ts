@@ -121,6 +121,32 @@ describe("usePostPayload artistName / songTitle (#10)", () => {
     expect(result.previewPost.songTitle).toBe("Never Gonna Give You Up");
   });
 
+  it("A9: platform 'other' cannot be submitted and buildData returns null (#19)", () => {
+    const result = capturePayload(baseParams({
+      url: "https://example.com/video",
+      parsed: { platform: "other", videoId: "https://example.com/video" },
+    }));
+
+    expect(result.canSubmit).toBe(false);
+    expect(result.buildData()).toBeNull();
+  });
+
+  it("A10: niconico and soundcloud posts stay submittable (#19)", () => {
+    const nico = capturePayload(baseParams({
+      url: "https://www.nicovideo.jp/watch/sm7726181",
+      parsed: { platform: "niconico", videoId: "sm7726181" },
+    }));
+    expect(nico.canSubmit).toBe(true);
+    expect(nico.buildData()?.platform).toBe("niconico");
+
+    const sc = capturePayload(baseParams({
+      url: "https://soundcloud.com/artist/some-track",
+      parsed: { platform: "soundcloud", videoId: "https://soundcloud.com/artist/some-track" },
+    }));
+    expect(sc.canSubmit).toBe(true);
+    expect(sc.buildData()?.platform).toBe("soundcloud");
+  });
+
   it("A7: canSubmit stays true with empty artistName and songTitle as long as a cue exists", () => {
     const result = capturePayload(baseParams({ artistName: "", songTitle: "" }));
 

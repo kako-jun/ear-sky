@@ -4,7 +4,7 @@
 
 The post form is a step-by-step wizard:
 
-1. **Paste a video URL** (YouTube, Niconico, SoundCloud, or any URL) — the video preview loads immediately. Before pasting, YouTube/Niconico/SoundCloud links are shown below the input for quick access. URLs with time parameters (`?t=`, `?start=`, `?from=`) auto-set the cue start time
+1. **Paste a video URL** (YouTube, Niconico, or SoundCloud only — other URLs are not accepted, because timed subtitles need a player API) — the video preview loads immediately. Before pasting, YouTube/Niconico/SoundCloud links are shown below the input for quick access. URLs with time parameters (`?t=`, `?start=`, `?from=`) auto-set the cue start time
 2. **Song info**: Artist name, song title, and era are auto-filled from the video title via oEmbed (you can correct them). Select the original language and "sounds like" language
 3. **Subtitle cues**: Use the **dual-thumb slider** to set the start and end of the misheard segment. Type what you hear. Use the **◀ ▶ buttons** for 1-second fine-tuning, or **drag the thumb** to seek the video in real-time
    - To add **multiple subtitles** (up to 3) in one post, tap the **+** button. The 2nd cue onwards only needs an end time (start = previous cue's end)

@@ -1,6 +1,13 @@
 export const VALID_PLATFORMS = ["youtube", "niconico", "soundcloud", "other"] as const;
 export type Platform = typeof VALID_PLATFORMS[number];
 
+// Platforms a new post may be created with. "other" stays in
+// VALID_PLATFORMS so legacy posts still validate on read/display paths,
+// but it is not creatable: it has no player API, so timed subtitle
+// playback is impossible for it (Issue #17; rejection decided in #19).
+export const CREATABLE_PLATFORMS = ["youtube", "niconico", "soundcloud"] as const;
+export type CreatablePlatform = typeof CREATABLE_PLATFORMS[number];
+
 export const VALID_TAGS = [
   // Source
   { id: "anime", labelEn: "Anime", labelJa: "アニメ" },

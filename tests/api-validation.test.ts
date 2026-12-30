@@ -119,6 +119,43 @@ describe("POST /api/posts validation", () => {
     await expect(response.json()).resolves.toEqual({ error: "invalid platform" });
   });
 
+  it("rejects platform 'other' posts and creates nothing (#19)", async () => {
+    const { response, db } = await requestApi("/api/posts", {
+      ...validPost,
+      videoUrl: "https://example.com/video",
+      platform: "other",
+      videoId: "https://example.com/video",
+    });
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({ error: "unsupported platform" });
+    expect(db.batched).toEqual([]);
+  });
+
+  it("accepts a niconico post (#19)", async () => {
+    const { response, db } = await requestApi("/api/posts", {
+      ...validPost,
+      videoUrl: "https://www.nicovideo.jp/watch/sm7726181",
+      platform: "niconico",
+      videoId: "sm7726181",
+    });
+
+    expect(response.status).toBe(201);
+    expect(db.batched).toHaveLength(1);
+  });
+
+  it("accepts a soundcloud post (#19)", async () => {
+    const { response, db } = await requestApi("/api/posts", {
+      ...validPost,
+      videoUrl: "https://soundcloud.com/artist/some-track",
+      platform: "soundcloud",
+      videoId: "https://soundcloud.com/artist/some-track",
+    });
+
+    expect(response.status).toBe(201);
+    expect(db.batched).toHaveLength(1);
+  });
+
   it("rejects non-http URLs", async () => {
     const { response } = await requestApi("/api/posts", { ...validPost, videoUrl: "javascript:alert(1)" });
 

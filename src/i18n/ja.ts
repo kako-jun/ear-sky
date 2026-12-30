@@ -54,6 +54,7 @@ const ja: Messages = {
     urlLabel: "動画URL",
     urlPlaceholder: "YouTube / ニコニコ / SoundCloud の URL",
     urlInvalid: "有効なURLを入力してください",
+    urlUnsupported: "このURLは対応していません。投稿できるのは YouTube / ニコニコ / SoundCloud のURLだけです",
     sourceLangLabel: "オリジナル言語",
     targetLangLabel: "こう聴こえる",
     misheardLabel: "こう聴こえる！",

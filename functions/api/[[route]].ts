@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { handle } from "hono/cloudflare-pages";
 import {
+  CREATABLE_PLATFORMS,
   CURATED_EMOJI_SET,
   MAX_ERA,
   MAX_NAME,
@@ -266,6 +267,13 @@ app.post("/posts", async (c) => {
   // Validate platform
   if (!VALID_PLATFORMS.includes(platform as Platform)) {
     return c.json({ error: "invalid platform" }, 400);
+  }
+
+  // "other" is a known platform for legacy read/display paths, but new
+  // posts are not accepted for it: it has no player API, so timed
+  // subtitle playback is impossible (Issues #17, #19).
+  if (!(CREATABLE_PLATFORMS as readonly string[]).includes(platform)) {
+    return c.json({ error: "unsupported platform" }, 400);
   }
 
   // Validate URL (XSS prevention)

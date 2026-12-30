@@ -1,11 +1,12 @@
 import { ExternalLink } from "lucide-react";
 import type { useI18n } from "@/i18n";
+import type { parseVideoUrl } from "@/lib/video";
 import { ClearableInput, fieldId } from "./FormPrimitives";
 
 interface UrlSectionProps {
   t: ReturnType<typeof useI18n>;
   url: string;
-  parsed: unknown;
+  parsed: ReturnType<typeof parseVideoUrl>;
   onUrlChange: (value: string) => void;
 }
 
@@ -24,6 +25,9 @@ export function UrlSection({ t, url, parsed, onUrlChange }: UrlSectionProps) {
       />
       {url && !parsed && (
         <p className="text-xs text-red-400">{t.editor.urlInvalid}</p>
+      )}
+      {parsed?.platform === "other" && (
+        <p className="text-xs text-red-400">{t.editor.urlUnsupported}</p>
       )}
       {!parsed && (
         <div className="flex items-center gap-6 text-[11px] text-white/40">
