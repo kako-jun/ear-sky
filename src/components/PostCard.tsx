@@ -203,7 +203,7 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
             {!deleted && !showDeleteInput && (
               <button
                 onClick={() => setShowDeleteInput(true)}
-                className="text-white/35 hover:text-red-400/60 transition-colors p-0.5 -m-0.5"
+                className="text-white/35 hover:text-red-400/60 transition-colors p-1.5 -m-1.5"
                 title={t.postCard.deleteTitle}
               >
                 <Trash2 size={12} />
