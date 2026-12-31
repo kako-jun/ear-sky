@@ -18,18 +18,18 @@ export default function Footer() {
         {t.footer.noHosting}
       </p>
 
-      {/* QR code — raw modules on a solid white plate (the plate is the
-          quiet zone) so it stays scannable; no filters (#24). */}
+      {/* QR code — no background/plate behind it (kako, 2026-12-31).
+          Original light-on-dark filter look, lifted slightly (opacity
+          40→60, brightness 1.25) so the code reads a bit brighter and
+          stands out a little more (#24). */}
       <div className="pt-2">
-        <span className="inline-block bg-white p-2 rounded-lg">
-          <img
-            src="/qr.webp"
-            alt="Scan to visit Ear in the Sky Diamond"
-            width={96}
-            height={96}
-            className="block"
-          />
-        </span>
+        <img
+          src="/qr.webp"
+          alt="Scan to visit Ear in the Sky Diamond"
+          width={96}
+          height={96}
+          className="mx-auto opacity-60 brightness-125 invert sepia saturate-[5] hue-rotate-[170deg]"
+        />
       </div>
 
       {/* Author & links */}
