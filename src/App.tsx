@@ -49,12 +49,20 @@ function AppInner() {
   const headerRef = useRef<HTMLDivElement>(null);
   const [spacerHeight, setSpacerHeight] = useState(0);
 
-  // Measure expanded header height once on mount for the spacer
+  // Measure the expanded header height for the spacer. The expanded height
+  // differs by locale (JA shows the alias line, EN doesn't), so re-measure
+  // when the locale changes and on resize — but only while the header is
+  // expanded: measuring the shrunk header would collapse the spacer (#24).
   useLayoutEffect(() => {
-    if (headerRef.current && spacerHeight === 0) {
-      setSpacerHeight(headerRef.current.offsetHeight);
-    }
-  }, [spacerHeight]);
+    const measure = () => {
+      if (!shrunk && headerRef.current) {
+        setSpacerHeight(headerRef.current.offsetHeight);
+      }
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [locale, shrunk]);
   const [tab, setTab] = useState<Tab>("feed");
   const [feedPosts, setFeedPosts] = useState<Post[]>([]);
   const [feedTotal, setFeedTotal] = useState(0);
@@ -243,7 +251,7 @@ function AppInner() {
       >
         <Header shrunk={shrunk} />
 
-        <nav className="border-b border-white/10" aria-label="Main navigation">
+        <nav aria-label="Main navigation">
         <div className="max-w-lg md:max-w-xl lg:max-w-2xl mx-auto flex" role="tablist">
           {(
             [
@@ -262,7 +270,7 @@ function AppInner() {
                 focus-visible:outline-2 focus-visible:outline-neon-blue focus-visible:outline-offset-[-2px]
                 ${tab === key
                   ? "text-neon-pink border-b-2 border-neon-pink"
-                  : "text-white/50 hover:text-white/70"
+                  : "text-white/50 hover:text-white/70 border-b-2 border-white/10"
                 }`}
             >
               <Icon size={14} />{label}
@@ -272,7 +280,7 @@ function AppInner() {
       </nav>
       </div>
 
-      {/* Spacer: reserves space for the fixed header (measured once at expanded height) */}
+      {/* Spacer: reserves space for the fixed header (measured at expanded height) */}
       {spacerHeight > 0 && <div style={{ height: spacerHeight }} />}
 
       {toast && (

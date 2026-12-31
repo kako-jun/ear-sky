@@ -119,8 +119,6 @@ const en = {
     watchVideo: "Watch the video",
   },
   footer: {
-    siteName: "Ear in the Sky Diamond",
-    siteAlias: "",
     disclaimer: "Videos and audio use embedded players from their respective platforms.",
     noHosting: "This site does not host any content.",
     madeBy: "Made by",

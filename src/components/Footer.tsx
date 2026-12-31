@@ -13,29 +13,23 @@ export default function Footer() {
       {/* Waveform divider (sound motif, Issue #24) — quiet/static */}
       <WaveformDivider className="mx-auto block w-full max-w-xs h-3 mb-6" />
 
-      <p className="text-white/40 font-bold tracking-wider">{t.footer.siteName}</p>
-      {t.footer.siteAlias && (
-        <div className="flex items-center justify-center gap-3">
-          <div className="w-10 h-px bg-gradient-to-l from-white/20 to-transparent" aria-hidden="true" />
-          <p className="text-xs text-white/30 tracking-widest">{t.footer.siteAlias}</p>
-          <div className="w-10 h-px bg-gradient-to-r from-white/20 to-transparent" aria-hidden="true" />
-        </div>
-      )}
-
       <p className="leading-relaxed text-white/30">
         {t.footer.disclaimer}<br />
         {t.footer.noHosting}
       </p>
 
-      {/* QR code */}
+      {/* QR code — raw modules on a solid white plate (the plate is the
+          quiet zone) so it stays scannable; no filters (#24). */}
       <div className="pt-2">
-        <img
-          src="/qr.webp"
-          alt="Scan to visit Ear in the Sky Diamond"
-          width={96}
-          height={96}
-          className="mx-auto opacity-40 invert sepia saturate-[5] hue-rotate-[170deg]"
-        />
+        <span className="inline-block bg-white p-2 rounded-lg">
+          <img
+            src="/qr.webp"
+            alt="Scan to visit Ear in the Sky Diamond"
+            width={96}
+            height={96}
+            className="block"
+          />
+        </span>
       </div>
 
       {/* Author & links */}
@@ -75,7 +69,10 @@ export default function Footer() {
         Sponsor
       </a>
 
-      <div className="flex items-center justify-center gap-4 text-white/25 pt-2">
+      {/* Bottom row (family convention, #24): one small line in the content
+          column — counter LEFT, version RIGHT. The counter unit is
+          intentional radio/listener imagery; do not change the wording. */}
+      <div className="max-w-lg md:max-w-xl lg:max-w-2xl mx-auto w-full flex items-center justify-between text-white/25 pt-2">
         <span>
           {t.footer.visitsPrefix}
           {/* @ts-expect-error nostalgic-counter is a Web Component */}

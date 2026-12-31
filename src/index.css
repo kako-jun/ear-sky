@@ -57,11 +57,14 @@ body {
 /* 背景画像レイヤー（ぼやけた夜景） — lvhでモバイルアドレスバー対策 */
 .bar-bg-image {
   position: fixed;
-  top: 0;
+  /* Oversized and anchored above the viewport (#24): the layer's bottom
+     edge must never land inside the viewport, where it showed as a visible
+     "step" in the background behind the footer's last row. */
+  top: -5vh;
   left: 0;
   width: 100vw;
-  height: 100vh;
-  height: 100lvh;
+  height: 105vh;
+  height: 110lvh;
   z-index: 0;
   background-size: cover;
   background-position: center;
