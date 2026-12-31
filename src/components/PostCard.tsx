@@ -192,10 +192,23 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
         )}
         <span className="text-white/30">|</span>
         <span className="font-sans">{post.nickname || "Anonymous"}</span>
-        {!preview && post.playCount > 0 && (
-          <span className="ml-auto flex items-center gap-0.5">
-            <Headphones size={10} />
-            {post.playCount}
+        {!preview && (
+          <span className="ml-auto flex items-center gap-2">
+            {post.playCount > 0 && (
+              <span className="flex items-center gap-0.5">
+                <Headphones size={10} />
+                {post.playCount}
+              </span>
+            )}
+            {!deleted && !showDeleteInput && (
+              <button
+                onClick={() => setShowDeleteInput(true)}
+                className="text-white/35 hover:text-red-400/60 transition-colors p-0.5 -m-0.5"
+                title={t.postCard.deleteTitle}
+              >
+                <Trash2 size={12} />
+              </button>
+            )}
           </span>
         )}
       </div>
@@ -204,8 +217,7 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
       {!preview && deleted && (
         <p className="text-xs text-white/55 text-center py-2">{t.postCard.deleted}</p>
       )}
-      {!preview && !deleted && (
-        showDeleteInput ? (
+      {!preview && !deleted && showDeleteInput && (
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -259,17 +271,6 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
               ✕
             </button>
           </form>
-        ) : (
-          <div className="flex justify-end">
-            <button
-              onClick={() => setShowDeleteInput(true)}
-              className="text-white/35 hover:text-red-400/60 transition-colors p-1"
-              title={t.postCard.deleteTitle}
-            >
-              <Trash2 size={12} />
-            </button>
-          </div>
-        )
       )}
 
       {!preview && <Reactions postId={post.id} initialReactions={post.reactions} />}

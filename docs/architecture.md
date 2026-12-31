@@ -255,6 +255,15 @@ UNIQUE(post_id, tag). 10 valid tags: anime/game/vocaloid/movie/drama/cm/rock/pop
   floor of white/55 (artist/era/originalText/comment/meta/tags on cards, the
   feed counters and loading/empty lines, Pickup's small print); titles stay
   white/70 and misheard text white/90 so the hierarchy holds.
+- Footer & background edge (Issue #24): the footer follows the family
+  convention — no app name in the footer, and the bottom row is one small
+  line in the content column with the visit counter on the LEFT and
+  `v{BUILD_DATE}` on the RIGHT. The counter's unit ("views") is intentional
+  radio/listener imagery and must not be "corrected" to the family wording.
+  The QR code sits unfiltered on a solid white plate (the plate is its quiet
+  zone). `.bar-bg-image` is oversized (`top: -5vh; height: 110lvh`) so the
+  fixed background layer's bottom edge can never appear inside the viewport
+  as a visible step behind the footer's last row.
 - Sound motifs (Issue #24): the theme is DJ sound/voices flowing through the
   neon night. Shared components in `src/components/motifs/` — `WaveformDivider`
   (static pink×cyan waveform replacing the plain hairlines under the header
