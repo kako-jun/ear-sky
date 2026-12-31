@@ -7,7 +7,6 @@ import { useI18n, useI18nState, I18nContext, useI18nProvider } from "@/i18n";
 import PostEditor from "@/components/PostEditor";
 import PostCard from "@/components/PostCard";
 import EmptyState from "@/components/EmptyState";
-import ShareButton from "@/components/ShareButton";
 import Paginator from "@/components/Paginator";
 import Footer from "@/components/Footer";
 import RankingList from "@/components/RankingList";
@@ -287,8 +286,8 @@ function AppInner() {
             <div className="flex justify-end">
               <button
                 onClick={scrollToNewPosts}
-                className="flex items-center gap-1 text-[11px] text-white/40
-                           hover:text-white/45 transition-colors
+                className="flex items-center gap-1 text-[11px] text-white/55
+                           hover:text-white/65 transition-colors
                            focus-visible:outline-2 focus-visible:outline-neon-blue"
               >
                 {t.feed.jumpToNew}
@@ -308,14 +307,14 @@ function AppInner() {
                 {t.feed.newPosts}
               </h2>
               {feedTotal > 0 && (
-                <p className="text-xs text-white/40">
+                <p className="text-xs text-white/55">
                   {t.feed.showingOf.replace("{count}", String(feedPage * PAGE_SIZE + 1) + "-" + String(Math.min((feedPage + 1) * PAGE_SIZE, feedTotal))).replace("{total}", String(feedTotal))}
                 </p>
               )}
             </div>
 
             {loading ? (
-              <p className="text-center text-white/40 py-8">{t.feed.loading}</p>
+              <p className="text-center text-white/55 py-8">{t.feed.loading}</p>
             ) : feedPosts.length === 0 ? (
               <EmptyState onPost={() => setTab("post")} />
             ) : (
@@ -327,8 +326,8 @@ function AppInner() {
                       post={post}
                       showPlayer={highlightId === post.id}
                       onDeleted={() => loadFeed(feedPage)}
+                      onShare={() => handleShare(post.id)}
                     />
-                    <ShareButton onShare={() => handleShare(post.id)} />
                   </div>
                 ))}
                 <Paginator page={feedPage} total={feedTotal} onPage={(p) => { loadFeed(p); document.getElementById("new-posts")?.scrollIntoView({ behavior: "smooth" }); }} />
@@ -345,15 +344,15 @@ function AppInner() {
                 {t.fame.title}
               </h2>
               {fameTotal > 0 && (
-                <p className="text-xs text-white/40">
+                <p className="text-xs text-white/55">
                   {t.feed.showingOf.replace("{count}", String(famePage * PAGE_SIZE + 1) + "-" + String(Math.min((famePage + 1) * PAGE_SIZE, fameTotal))).replace("{total}", String(fameTotal))}
                 </p>
               )}
             </div>
             {fameLoading ? (
-              <p className="text-center text-white/40 py-8">{t.feed.loading}</p>
+              <p className="text-center text-white/55 py-8">{t.feed.loading}</p>
             ) : famePosts.length === 0 ? (
-              <p className="text-center text-white/40 py-8">{t.fame.empty}</p>
+              <p className="text-center text-white/55 py-8">{t.fame.empty}</p>
             ) : (
               <>
                 <Paginator page={famePage} total={fameTotal} onPage={(p) => { loadFame(p); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
@@ -447,15 +446,15 @@ function AppInner() {
 
             {/* Search results */}
             {searchTotal > 0 && (
-              <p className="text-xs text-white/40 text-center">
+              <p className="text-xs text-white/55 text-center">
                 {t.feed.showingOf.replace("{count}", String(searchPage * PAGE_SIZE + 1) + "-" + String(Math.min((searchPage + 1) * PAGE_SIZE, searchTotal))).replace("{total}", String(searchTotal))}
               </p>
             )}
 
             {searchLoading ? (
-              <p className="text-center text-white/40 py-8">{t.feed.loading}</p>
+              <p className="text-center text-white/55 py-8">{t.feed.loading}</p>
             ) : searchPosts.length === 0 ? (
-              <p className="text-center text-white/40 py-8">
+              <p className="text-center text-white/55 py-8">
                 {(activeQuery || filterTags.length > 0 || langFilter !== "all") ? t.feed.noResults : t.search.placeholder}
               </p>
             ) : (
@@ -463,8 +462,7 @@ function AppInner() {
                 <Paginator page={searchPage} total={searchTotal} onPage={(p) => { loadSearch(activeQuery, langFilter, filterTags, p); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
                 {searchPosts.map((post) => (
                   <div key={post.id}>
-                    <PostCard post={post} onDeleted={() => loadSearch(activeQuery, langFilter, filterTags, searchPage)} />
-                    <ShareButton onShare={() => handleShare(post.id)} />
+                    <PostCard post={post} onDeleted={() => loadSearch(activeQuery, langFilter, filterTags, searchPage)} onShare={() => handleShare(post.id)} />
                   </div>
                 ))}
                 <Paginator page={searchPage} total={searchTotal} onPage={(p) => { loadSearch(activeQuery, langFilter, filterTags, p); window.scrollTo({ top: 0, behavior: "smooth" }); }} />

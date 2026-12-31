@@ -634,14 +634,14 @@ try {
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ post }) }));
     await gotoFeed(page);
     await feedCard(page, post);
-    // The card's share button sits beside its <article> in the #post-… wrapper;
+    // The card's share button sits inside its <article> in the #post-… wrapper;
     // the pickup's sits inside the pickup <article> (the one with the avatar row).
     const pickupArticle = page.locator('xpath=//article[div/div[1][@aria-hidden="true"]]');
     const play = pickupArticle.getByRole("button", { name: /再生/ });
     await play.waitFor({ state: "visible", timeout: 30_000 });
     await play.evaluate((el) => el.click());
     const buttons = [
-      page.locator(`#post-${post.id}`).getByRole("button", { name: "シェア" }),
+      page.locator(`#post-${post.id} article`).getByRole("button", { name: "シェア" }),
       pickupArticle.getByRole("button", { name: "シェア" }),
     ];
     for (const [i, button] of buttons.entries()) {

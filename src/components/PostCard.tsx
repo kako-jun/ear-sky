@@ -8,6 +8,7 @@ import { useI18n, useI18nState } from "@/i18n";
 import VideoSegment, { type PreviewPlayerControl } from "./VideoSegment";
 import { usePlaybackFocus } from "@/lib/playbackFocus";
 import Reactions from "./Reactions";
+import ShareButton from "./ShareButton";
 import PlatformIcon from "./PlatformIcon";
 import { Eye, Copy, Check, ExternalLink, Headphones, Trash2 } from "lucide-react";
 
@@ -17,6 +18,8 @@ interface Props {
   /** Preview mode: show skeleton for ID/date, hide reactions */
   preview?: boolean;
   onDeleted?: (id: string) => void;
+  /** When provided (and not preview/deleted), the share button renders inside the card (#22/#24). */
+  onShare?: () => void;
   /** Editor preview wiring (#20): passed through to VideoSegment. */
   editorPreview?: boolean;
   previewControlRef?: React.MutableRefObject<PreviewPlayerControl | null>;
@@ -25,7 +28,7 @@ interface Props {
   loopPreview?: boolean;
 }
 
-export default function PostCard({ post, showPlayer = false, preview = false, onDeleted, editorPreview = false, previewControlRef, onPreviewTimeChange, onPreviewDurationChange, loopPreview = false }: Props) {
+export default function PostCard({ post, showPlayer = false, preview = false, onDeleted, onShare, editorPreview = false, previewControlRef, onPreviewTimeChange, onPreviewDurationChange, loopPreview = false }: Props) {
   const t = useI18n();
   const { locale } = useI18nState();
   const [revealed, setRevealed] = useState(preview);
@@ -60,7 +63,7 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
   const linkText = displayTitle || displayArtist;
 
   return (
-    <article className={`space-y-3 focus-dim${isDimmed ? " is-dimmed" : ""}`}>
+    <article className={`space-y-3 bg-bar-counter/55 backdrop-blur-md border border-white/10 rounded-xl shadow-lg shadow-black/30 p-4 focus-dim${isDimmed ? " is-dimmed" : ""}`}>
       {/* Song title / Artist / Era / Lang */}
       <div>
         {(() => {
@@ -84,12 +87,12 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
             <p className="text-sm text-white/70 font-medium truncate">{displayTitle}</p>
           );
         })()}
-        <p className="text-xs text-white/40 truncate">
+        <p className="text-xs text-white/55 truncate">
           {displayArtist}
           {post.era && (
-            <span className="ml-1.5 text-white/40">({post.era})</span>
+            <span className="ml-1.5 text-white/55">({post.era})</span>
           )}
-          <span className="ml-1.5 text-white/30">{post.sourceLang.toUpperCase()}→{post.targetLang.toUpperCase()}</span>
+          <span className="ml-1.5 text-white/55">{post.sourceLang.toUpperCase()}→{post.targetLang.toUpperCase()}</span>
         </p>
       </div>
 
@@ -113,7 +116,7 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
 
       {/* Reveal — only after playback reaches cue region */}
       {!revealed ? (
-        <div className="w-full py-3 rounded-lg border border-white/10 text-white/40 text-sm
+        <div className="w-full py-3 rounded-lg border border-white/10 text-white/55 text-sm
                         flex items-center justify-center gap-2">
           <Eye size={16} />
           {t.postCard.revealHint}
@@ -128,7 +131,7 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
                     &ldquo;{cue.text}&rdquo;
                   </p>
                   {cue.originalText && (
-                    <p className="text-xs text-white/40">{cue.originalText}</p>
+                    <p className="text-xs text-white/55">{cue.originalText}</p>
                   )}
                 </div>
               ))
@@ -138,14 +141,14 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
                   &ldquo;{post.misheardText}&rdquo;
                 </p>
                 {post.originalText && (
-                  <p className="text-xs text-white/40">{post.originalText}</p>
+                  <p className="text-xs text-white/55">{post.originalText}</p>
                 )}
               </>
             )}
           </div>
 
           {post.comment && (
-            <p className="text-sm text-white/45 italic text-center">
+            <p className="text-sm text-white/55 italic text-center">
               &ldquo;{post.comment}&rdquo;
             </p>
           )}
@@ -159,7 +162,7 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
             const tag = VALID_TAGS.find((t) => t.id === tagId);
             if (!tag) return null;
             return (
-              <span key={tagId} className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white/5 text-white/45 border border-white/10">
+              <span key={tagId} className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white/5 text-white/55 border border-white/10">
                 {locale === "ja" ? tag.labelJa : tag.labelEn}
               </span>
             );
@@ -168,7 +171,7 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
       )}
 
       {/* Meta line — all secondary info in one row */}
-      <div className="flex items-center gap-2 text-[10px] text-white/40 font-mono">
+      <div className="flex items-center gap-2 text-[10px] text-white/55 font-mono">
         {preview ? (
           <span className="inline-block w-16 h-3 bg-white/10 rounded animate-pulse" />
         ) : (
@@ -181,13 +184,13 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
             {post.id.slice(0, 8)}
           </button>
         )}
-        <span className="text-white/20">|</span>
+        <span className="text-white/30">|</span>
         {preview ? (
           <span className="inline-block w-20 h-3 bg-white/10 rounded animate-pulse" />
         ) : (
           <time dateTime={post.createdAt}>{post.createdAt.slice(0, 10)}</time>
         )}
-        <span className="text-white/20">|</span>
+        <span className="text-white/30">|</span>
         <span className="font-sans">{post.nickname || "Anonymous"}</span>
         {!preview && post.playCount > 0 && (
           <span className="ml-auto flex items-center gap-0.5">
@@ -199,7 +202,7 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
 
       {/* Delete */}
       {!preview && deleted && (
-        <p className="text-xs text-white/30 text-center py-2">{t.postCard.deleted}</p>
+        <p className="text-xs text-white/55 text-center py-2">{t.postCard.deleted}</p>
       )}
       {!preview && !deleted && (
         showDeleteInput ? (
@@ -270,6 +273,9 @@ export default function PostCard({ post, showPlayer = false, preview = false, on
       )}
 
       {!preview && <Reactions postId={post.id} initialReactions={post.reactions} />}
+
+      {/* Share — inside the card panel (#22/#24) */}
+      {!preview && !deleted && onShare && <ShareButton onShare={onShare} />}
     </article>
   );
 }

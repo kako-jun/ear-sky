@@ -245,6 +245,16 @@ UNIQUE(post_id, tag). 10 valid tags: anime/game/vocaloid/movie/drama/cm/rock/pop
 - Icon: Copilot cloud-cat-ear mascot
 - `prefers-reduced-motion` supported
 - Mobile: `100lvh` prevents address bar jitter
+- Background readability & card surface (Issues #22/#24): the day-rotating
+  background photo is treated so it never competes with text — `.bar-bg-image`
+  uses `blur(8px) brightness(0.5) saturate(1.3)` with `scale(1.05)`, and its
+  `::after` gradient overlay sits at 0.72 / 0.62 / 0.72 alpha. Each post card
+  is a single bounded surface (PostCard's root `<article>`: `bg-bar-counter/55`
+  + `backdrop-blur-md` + `border-white/10` + `rounded-xl` + shadow + `p-4`),
+  and the share button lives inside that panel. Small secondary text has a
+  floor of white/55 (artist/era/originalText/comment/meta/tags on cards, the
+  feed counters and loading/empty lines, Pickup's small print); titles stay
+  white/70 and misheard text white/90 so the hierarchy holds.
 - Sound motifs (Issue #24): the theme is DJ sound/voices flowing through the
   neon night. Shared components in `src/components/motifs/` — `WaveformDivider`
   (static pink×cyan waveform replacing the plain hairlines under the header
