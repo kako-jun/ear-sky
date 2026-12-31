@@ -260,8 +260,11 @@ UNIQUE(post_id, tag). 10 valid tags: anime/game/vocaloid/movie/drama/cm/rock/pop
   line in the content column with the visit counter on the LEFT and
   `v{BUILD_DATE}` on the RIGHT. The counter's unit ("views") is intentional
   radio/listener imagery and must not be "corrected" to the family wording.
-  The QR code sits unfiltered on a solid white plate (the plate is its quiet
-  zone). `.bar-bg-image` is oversized (`top: -5vh; height: 110lvh`) so the
+  The QR code has NO background/plate behind it (kako, 2026-12-31): it keeps
+  its original light-on-dark filter look (`invert sepia saturate-[5]
+  hue-rotate-[170deg]`), lifted slightly (`opacity-60 brightness-125`, was
+  `opacity-40`) so the code reads a bit brighter and stands out a little
+  more. `.bar-bg-image` is oversized (`top: -5vh; height: 110lvh`) so the
   fixed background layer's bottom edge can never appear inside the viewport
   as a visible step behind the footer's last row.
 - Sound motifs (Issue #24): the theme is DJ sound/voices flowing through the
