@@ -18,12 +18,22 @@ interface Props {
  * Multi-line sweep (Issue #24): the fill used to be ONE background
  * gradient across the whole <p> box, so when a cue wrapped, line 2
  * started filling from the left at the same time as line 1. Now the
- * text is split into lines ONCE (breakLines — optimal breaking: no
- * 1-character orphan lines, balanced, phrase-aware) and each line gets
- * its own gradient whose progress comes from lineProgresses() over
- * that exact split: line 2 does not begin until line 1 is complete,
- * weighted by each line's character share. Single-line cues keep the
- * original whole-block rendering untouched.
+ * text is split into lines ONCE (breakLines — optimal breaking over
+ * word units: no 1-character orphan lines, balanced, phrase-aware,
+ * and a word like ラー油 is never split) and each line gets its own
+ * gradient whose progress comes from lineProgresses() over that exact
+ * split: line 2 does not begin until line 1 is complete, weighted by
+ * each line's character share.
+ *
+ * Layout/sweep agreement is structural, not estimated (kako's
+ * real-device reproduction: 油 wrapped under ラー and lit first).
+ * Every rendered line is a non-wrapping block, so the browser can
+ * never re-wrap a computed line into different lines; and after each
+ * layout the REAL rendered text widths are measured in the DOM — if
+ * the device's font is wider than the canvas estimate and a line
+ * overflows its box, the font shrinks and the split is recomputed
+ * until the DOM itself confirms every line fits. The sweep therefore
+ * always runs over exactly the lines on screen.
  */
 
 const LEAD_SEC = 1.5;
@@ -57,6 +67,14 @@ export default function Subtitle({ cues, currentTime }: Props) {
   // against a fallback font would otherwise never be redone.
   const [layoutEpoch, setLayoutEpoch] = useState(0);
   const lastLayoutRef = useRef("");
+  // DOM-verified shrink: when the real rendered text is wider than
+  // the canvas estimate (device font substitution etc.), the layout
+  // for `key` is redone at fontSize × factor. Bounded attempts.
+  const [adjFactor, setAdjFactor] = useState<{ key: string; factor: number; attempts: number }>({
+    key: "",
+    factor: 1,
+    attempts: 0,
+  });
 
   const hasCues = cues.length > 0;
   const firstShowAt = hasCues ? cues[0].showAt : 0;
@@ -107,12 +125,13 @@ export default function Subtitle({ cues, currentTime }: Props) {
   useLayoutEffect(() => {
     if (!pEl || !displayText) return;
     const layoutKey = `${displayText}|${boxWidth}|${layoutEpoch}`;
-    if (layoutKey === lastLayoutRef.current) return;
+    const factor = adjFactor.key === layoutKey ? adjFactor.factor : 1;
+    if (`${layoutKey}|${factor}` === lastLayoutRef.current) return;
 
     const ctx = getMeasureCtx();
     const containerW = pEl.clientWidth - TEXT_PADDING_PX;
     if (!ctx || containerW <= 0) return;
-    lastLayoutRef.current = layoutKey;
+    lastLayoutRef.current = `${layoutKey}|${factor}`;
 
     const cs = getComputedStyle(pEl);
     const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -134,8 +153,46 @@ export default function Subtitle({ cues, currentTime }: Props) {
       // Shrink proportionally, but not below floor — beyond that, wrap.
       size = Math.max(FLOOR_REM, BASE_REM * (containerW / longestParagraph));
     }
+    if (factor !== 1) size = Math.max(0.5, size * factor);
     setLayout({ text: displayText, fontSize: size, lines: breakLines(displayText, containerW, measureAt(size)) });
-  }, [pEl, displayText, boxWidth, layoutEpoch]);
+  }, [pEl, displayText, boxWidth, layoutEpoch, adjFactor]);
+
+  // DOM verification (the structural backstop): measure the REAL
+  // rendered text widths via Range rects. If any line is wider than
+  // its box — the device rendered a wider font than canvas estimated
+  // — shrink the font by the measured ratio and let the layout effect
+  // redo the split at that size, until the DOM confirms the fit.
+  // Lines are non-wrapping blocks, so an overflowing line can only
+  // overflow — it can never become two lines and corrupt the sweep.
+  useLayoutEffect(() => {
+    if (!pEl || layout.text !== displayText || !displayText) return;
+    const key = `${displayText}|${boxWidth}|${layoutEpoch}`;
+    const spans = pEl.querySelectorAll<HTMLElement>("[data-sub-line]");
+    let worst = 1; // worst rendered/available width ratio
+    const range = document.createRange();
+    if (spans.length > 0) {
+      spans.forEach((span) => {
+        if (span.clientWidth <= 0) return;
+        range.selectNodeContents(span);
+        const w = range.getBoundingClientRect().width;
+        if (w > 0) worst = Math.max(worst, w / span.clientWidth);
+      });
+    } else {
+      const avail = pEl.clientWidth - TEXT_PADDING_PX;
+      if (avail > 0) {
+        range.selectNodeContents(pEl);
+        const w = range.getBoundingClientRect().width;
+        if (w > 0) worst = Math.max(worst, w / avail);
+      }
+    }
+    range.detach();
+    if (worst > 1.005) {
+      const cur = adjFactor.key === key ? adjFactor : { key, factor: 1, attempts: 0 };
+      if (cur.attempts < 4) {
+        setAdjFactor({ key, factor: cur.factor * (0.98 / worst), attempts: cur.attempts + 1 });
+      }
+    }
+  }, [layout, pEl, displayText, boxWidth, layoutEpoch, adjFactor]);
 
   if (!hasCues) return null;
 
@@ -179,9 +236,10 @@ export default function Subtitle({ cues, currentTime }: Props) {
         className="font-black tracking-wider relative px-6"
         style={
           multiLine
-            ? { fontSize: `${fontSize}rem`, opacity: backdropOpacity }
+            ? { fontSize: `${fontSize}rem`, opacity: backdropOpacity, whiteSpace: "nowrap" }
             : {
                 fontSize: `${fontSize}rem`,
+                whiteSpace: "nowrap",
                 background: SWEEP_GRADIENT,
                 backgroundSize: "200% 100%",
                 backgroundPosition: bgPos,
@@ -196,7 +254,8 @@ export default function Subtitle({ cues, currentTime }: Props) {
           ? lines.map((line, i) => (
               <span
                 key={i}
-                className="block"
+                data-sub-line={i}
+                className="block whitespace-nowrap"
                 style={{
                   background: SWEEP_GRADIENT,
                   backgroundSize: "200% 100%",

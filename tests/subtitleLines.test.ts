@@ -96,6 +96,61 @@ describe("breakLines", () => {
   });
 });
 
+describe("word-unit integrity (kako's real-device reproduction, 2027-01-01)", () => {
+  // The exact subtitle kako reproduced with: phrases separated by
+  // full-width spaces. Pre-fix, ラー油 split as ラー／油 and 油 —
+  // rendered at the head of the next line — lit up before its turn.
+  const text = "そばに　つゆ　ラー油";
+
+  it("never splits ラー油 across lines (the old character DP did at this width)", () => {
+    // maxWidth 30 is exactly the width of ラー油 itself (3 chars × 10px),
+    // so the word fits a line — the old code still produced
+    // [そば, に, つゆ, ラー, 油] here.
+    const lines = breakLines(text, 30, measure);
+    expect(lines).toEqual(["そばに", "つゆ", "ラー油"]);
+    for (let i = 0; i + 1 < lines.length; i++) {
+      expect(lines[i].endsWith("ラー") && lines[i + 1].startsWith("油")).toBe(false);
+    }
+    expect(lines.join("")).toBe(text.replace(/　/g, ""));
+  });
+
+  it("keeps ラー油 whole at every width where the word itself fits", () => {
+    for (let max = 30; max <= 100; max += 5) {
+      const lines = breakLines(text, max, measure);
+      expect(lines.some((l) => l.includes("ラー油"))).toBe(true);
+      for (const line of lines) expect(measure(line)).toBeLessThanOrEqual(max);
+    }
+  });
+
+  it("does not split ラー油 in the middle of a longer text either", () => {
+    const longer = "そばに　つゆ　ラー油　多めでお願いします";
+    for (let max = 40; max <= 120; max += 10) {
+      const lines = breakLines(longer, max, measure);
+      expect(lines.some((l) => l.includes("ラー油"))).toBe(true);
+    }
+  });
+
+  it("keeps 油 in the last line's sweep window (lineProgresses)", () => {
+    const lines = breakLines(text, 30, measure);
+    const lengths = lines.map(charCount);
+    const idx = lines.findIndex((l) => l.includes("ラー油"));
+    expect(idx).toBe(lines.length - 1);
+    const total = lengths.reduce((a, b) => a + b, 0);
+    const boundary = lengths.slice(0, idx).reduce((a, b) => a + b, 0) / total;
+    // Before — and exactly at — the ラー油 line's turn, it has not
+    // started filling: 油 cannot light up early.
+    expect(lineProgresses(boundary - 0.01, lengths)[idx]).toBe(0);
+    expect(lineProgresses(boundary, lengths)[idx]).toBe(0);
+    // 油 is the line's last character: it completes only at progress 1.
+    expect(lineProgresses(0.99, lengths)[idx]).toBeLessThan(1);
+    expect(lineProgresses(1, lengths)[idx]).toBe(1);
+    // And the earlier lines are exactly full by then.
+    expect(lineProgresses(boundary, lengths).slice(0, idx)).toEqual(
+      lengths.slice(0, idx).map(() => 1),
+    );
+  });
+});
+
 describe("lineProgresses", () => {
   it("is the identity for a single line", () => {
     expect(lineProgresses(0, [10])).toEqual([0]);
