@@ -2,6 +2,7 @@
   "name": "ear-sky",
   "private": true,
   "version": "0.1.0",
+  "license": "UNLICENSED",
   "type": "module",
   "description": "Ear in the Sky Diamond — misheard lyrics from any language to any language",
   "scripts": {
