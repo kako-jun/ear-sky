@@ -17,7 +17,10 @@
  *   what precedes it). A DP over unit boundaries minimises raggedness,
  *   forbids 1-character lines, and respects basic kinsoku (a line may
  *   not start with closing punctuation nor end with an opening
- *   bracket). A unit is split internally ONLY when the unit alone is
+ *   bracket). These are strong penalties, not absolutes: in a
+ *   width-forced corner where no unit-respecting split can satisfy
+ *   everything at once, the DP picks the least-bad option. A unit is
+ *   split internally ONLY when the unit alone is
  *   wider than the line; that fallback uses the character-level DP,
  *   with Intl.Segmenter word boundaries (where available) as
  *   preferred break points. Intl.Segmenter is deliberately NOT the
