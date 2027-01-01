@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { Post } from "@/types";
 import { PAGE_SIZE, VALID_TAGS } from "@/shared/domain";
 import { fetchPosts, fetchPost, createPost, ApiError } from "@/lib/api";
@@ -46,23 +46,11 @@ function AppInner() {
   const { locale } = useI18nState();
   const shrunk = useShrunk();
   const focusActive = useFocusActive();
-  const headerRef = useRef<HTMLDivElement>(null);
-  const [spacerHeight, setSpacerHeight] = useState(0);
-
-  // Measure the expanded header height for the spacer. The expanded height
-  // differs by locale (JA shows the alias line, EN doesn't), so re-measure
-  // when the locale changes and on resize — but only while the header is
-  // expanded: measuring the shrunk header would collapse the spacer (#24).
-  useLayoutEffect(() => {
-    const measure = () => {
-      if (!shrunk && headerRef.current) {
-        setSpacerHeight(headerRef.current.offsetHeight);
-      }
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [locale, shrunk]);
+  // The fixed header's space is reserved by a "ghost" copy of the
+  // expanded chrome in flow (see the render below), not by measuring
+  // (#24). The old JS-measured spacer could capture a mid-transition
+  // height — or stay 0 on scroll-restored loads — and leave the
+  // expanded header overlapping content and eating its taps.
   const [tab, setTab] = useState<Tab>("feed");
   const [feedPosts, setFeedPosts] = useState<Post[]>([]);
   const [feedTotal, setFeedTotal] = useState(0);
@@ -243,45 +231,55 @@ function AppInner() {
     document.getElementById("new-posts")?.scrollIntoView({ behavior: "smooth" });
   }, []);
 
+  const tabNav = (
+    <nav aria-label="Main navigation">
+      <div className="max-w-lg md:max-w-xl lg:max-w-2xl mx-auto flex" role="tablist">
+        {(
+          [
+            ["feed", t.tab.feed, Sparkles],
+            ["fame", t.tab.fame, Award],
+            ["search", t.tab.search, Search],
+            ["post", t.tab.post, PenLine],
+          ] as const
+        ).map(([key, label, Icon]) => (
+          <button
+            key={key}
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={`flex-1 py-3 text-sm font-bold transition-[color,border-color,transform,scale] duration-200 ease-premium active:scale-[0.97] flex items-center justify-center gap-1 whitespace-nowrap
+              focus-visible:outline-2 focus-visible:outline-neon-blue focus-visible:outline-offset-[-2px]
+              ${tab === key
+                ? "text-neon-pink border-b-2 border-neon-pink"
+                : "text-white/50 hover:text-white/70 border-b-2 border-white/10"
+              }`}
+          >
+            <Icon size={14} />{label}
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+
   return (
     <div className="bar-bg min-h-dvh">
       <NightBackground />
-      <div ref={headerRef} className={`fixed-header top-0 left-0 right-0 z-40 focus-dim-chrome${focusActive ? " is-dimmed" : ""}
+      <div className={`fixed-header top-0 left-0 right-0 z-40 focus-dim-chrome${focusActive ? " is-dimmed" : ""}
         ${shrunk ? "bg-night-deep/90 backdrop-blur-md shadow-lg shadow-black/30" : ""}`}
       >
         <Header shrunk={shrunk} />
-
-        <nav aria-label="Main navigation">
-        <div className="max-w-lg md:max-w-xl lg:max-w-2xl mx-auto flex" role="tablist">
-          {(
-            [
-              ["feed", t.tab.feed, Sparkles],
-              ["fame", t.tab.fame, Award],
-              ["search", t.tab.search, Search],
-              ["post", t.tab.post, PenLine],
-            ] as const
-          ).map(([key, label, Icon]) => (
-            <button
-              key={key}
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() => setTab(key)}
-              className={`flex-1 py-3 text-sm font-bold transition-[color,border-color,transform,scale] duration-200 ease-premium active:scale-[0.97] flex items-center justify-center gap-1 whitespace-nowrap
-                focus-visible:outline-2 focus-visible:outline-neon-blue focus-visible:outline-offset-[-2px]
-                ${tab === key
-                  ? "text-neon-pink border-b-2 border-neon-pink"
-                  : "text-white/50 hover:text-white/70 border-b-2 border-white/10"
-                }`}
-            >
-              <Icon size={14} />{label}
-            </button>
-          ))}
-        </div>
-      </nav>
+        {tabNav}
       </div>
 
-      {/* Spacer: reserves space for the fixed header (measured at expanded height) */}
-      {spacerHeight > 0 && <div style={{ height: spacerHeight }} />}
+      {/* Ghost spacer: an invisible, inert copy of the EXPANDED header
+          chrome, in flow. It reserves exactly the expanded header's
+          height by construction — same layout, same locale, same
+          fonts/images — so the fixed header can never overlap content
+          it doesn't own, in any state, on any load path (#24). */}
+      <div aria-hidden="true" inert className="invisible pointer-events-none select-none">
+        <Header shrunk={false} />
+        {tabNav}
+      </div>
 
       {toast && (
         <Toast message={toast.message} type={toast.type} onClose={dismissToast} />
