@@ -1,5 +1,6 @@
 import { useRef, useLayoutEffect, useState } from "react";
 import { SubtitleCue } from "@/types";
+import { breakLines, lineProgresses, charCount, type MeasureFn } from "@/lib/subtitleLines";
 
 interface Props {
   cues: SubtitleCue[];
@@ -12,17 +13,47 @@ interface Props {
  * Font size logic:
  * - Base size is text-3xl (1.875rem)
  * - If text overflows by a small margin (up to ~20%), shrink font to fit 1 line
- * - Beyond that, allow normal wrapping at the reduced floor size (1.25rem)
+ * - Beyond that, allow wrapping at the reduced floor size (1.25rem)
+ *
+ * Multi-line sweep (Issue #24): the fill used to be ONE background
+ * gradient across the whole <p> box, so when a cue wrapped, line 2
+ * started filling from the left at the same time as line 1. Now the
+ * text is split into lines ONCE (breakLines — optimal breaking: no
+ * 1-character orphan lines, balanced, phrase-aware) and each line gets
+ * its own gradient whose progress comes from lineProgresses() over
+ * that exact split: line 2 does not begin until line 1 is complete,
+ * weighted by each line's character share. Single-line cues keep the
+ * original whole-block rendering untouched.
  */
 
 const LEAD_SEC = 1.5;
 const BASE_REM = 1.875;
 const FLOOR_REM = 1.25;
+/** Horizontal padding on the <p> (px-6 = 24px each side). */
+const TEXT_PADDING_PX = 48;
+
+const SWEEP_GRADIENT =
+  "linear-gradient(90deg, #fff 0%, #fff 49%, rgba(255,255,255,0.5) 50%, transparent 51%, transparent 100%)";
+
+let measureCtx: CanvasRenderingContext2D | null = null;
+function getMeasureCtx(): CanvasRenderingContext2D | null {
+  if (typeof document === "undefined") return null;
+  if (!measureCtx) measureCtx = document.createElement("canvas").getContext("2d");
+  return measureCtx;
+}
 
 export default function Subtitle({ cues, currentTime }: Props) {
-  const textRef = useRef<HTMLParagraphElement>(null);
-  const [fontSize, setFontSize] = useState(BASE_REM);
-  const [lastText, setLastText] = useState("");
+  const [pEl, setPEl] = useState<HTMLParagraphElement | null>(null);
+  // Font size and line split are one layout, computed for one exact
+  // text — the render only trusts the split when it belongs to the
+  // text on screen, so layout and sweep can never disagree.
+  const [layout, setLayout] = useState<{ text: string; fontSize: number; lines: string[] }>({
+    text: "",
+    fontSize: BASE_REM,
+    lines: [],
+  });
+  const [boxWidth, setBoxWidth] = useState(0);
+  const lastLayoutRef = useRef("");
 
   const hasCues = cues.length > 0;
   const firstShowAt = hasCues ? cues[0].showAt : 0;
@@ -45,30 +76,51 @@ export default function Subtitle({ cues, currentTime }: Props) {
 
   const displayText = activeCue?.text ?? (hasCues ? cues[0].text : "");
 
-  // Recalculate font size when text changes (useLayoutEffect to avoid 1-frame flash)
+  // Track the <p> width so the line split is recomputed on resize.
   useLayoutEffect(() => {
-    if (!displayText || displayText === lastText) return;
-    setLastText(displayText);
+    if (!pEl) return;
+    setBoxWidth(pEl.clientWidth);
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setBoxWidth(pEl.clientWidth));
+    ro.observe(pEl);
+    return () => ro.disconnect();
+  }, [pEl]);
 
-    const el = textRef.current;
-    if (!el) { setFontSize(BASE_REM); return; }
+  // Font size + line split, measured on a canvas with the element's own
+  // font so layout and sweep share one split (useLayoutEffect: no flash
+  // of the unsplit text).
+  useLayoutEffect(() => {
+    if (!pEl || !displayText) return;
+    const layoutKey = `${displayText}|${boxWidth}`;
+    if (layoutKey === lastLayoutRef.current) return;
 
-    // Temporarily force nowrap + base size to measure single-line width
-    const origWrap = el.style.whiteSpace;
-    el.style.whiteSpace = "nowrap";
-    el.style.fontSize = `${BASE_REM}rem`;
-    const containerW = el.parentElement?.clientWidth ?? el.clientWidth;
-    const textW = el.scrollWidth;
-    el.style.whiteSpace = origWrap;
+    const ctx = getMeasureCtx();
+    const containerW = pEl.clientWidth - TEXT_PADDING_PX;
+    if (!ctx || containerW <= 0) return;
+    lastLayoutRef.current = layoutKey;
 
-    if (textW <= containerW) {
-      setFontSize(BASE_REM);
-    } else {
-      // Shrink proportionally, but not below floor — beyond that, let it wrap
-      const scaled = BASE_REM * (containerW / textW);
-      setFontSize(Math.max(FLOOR_REM, scaled));
+    const cs = getComputedStyle(pEl);
+    const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const measureAt = (rem: number): MeasureFn => {
+      const px = rem * rootPx;
+      ctx.font = `${cs.fontWeight} ${px}px ${cs.fontFamily}`;
+      // tracking-wider = 0.05em of letter-spacing after each character.
+      const ls = 0.05 * px;
+      return (s: string) => ctx.measureText(s).width + ls * Array.from(s).length;
+    };
+
+    const baseMeasure = measureAt(BASE_REM);
+    const longestParagraph = Math.max(
+      ...displayText.split("\n").map((p) => baseMeasure(p)),
+    );
+
+    let size = BASE_REM;
+    if (longestParagraph > containerW) {
+      // Shrink proportionally, but not below floor — beyond that, wrap.
+      size = Math.max(FLOOR_REM, BASE_REM * (containerW / longestParagraph));
     }
-  }, [displayText, lastText]);
+    setLayout({ text: displayText, fontSize: size, lines: breakLines(displayText, containerW, measureAt(size)) });
+  }, [pEl, displayText, boxWidth]);
 
   if (!hasCues) return null;
 
@@ -81,6 +133,12 @@ export default function Subtitle({ cues, currentTime }: Props) {
 
   if (backdropOpacity <= 0 && !activeCue) return null;
 
+  const fontSize = layout.text === displayText ? layout.fontSize : BASE_REM;
+  const lines = layout.text === displayText ? layout.lines : [];
+  const multiLine = lines.length > 1;
+  const progresses = multiLine
+    ? lineProgresses(activeCue ? progress : 0, lines.map(charCount))
+    : null;
   const bgPos = activeCue ? `${100 - progress * 100}% 0` : "100% 0";
 
   return (
@@ -102,20 +160,41 @@ export default function Subtitle({ cues, currentTime }: Props) {
         </span>
       )}
       <p
-        ref={textRef}
+        ref={setPEl}
         className="font-black tracking-wider relative px-6"
-        style={{
-          fontSize: `${fontSize}rem`,
-          background: "linear-gradient(90deg, #fff 0%, #fff 49%, rgba(255,255,255,0.5) 50%, transparent 51%, transparent 100%)",
-          backgroundSize: "200% 100%",
-          backgroundPosition: bgPos,
-          WebkitBackgroundClip: "text",
-          backgroundClip: "text",
-          color: "transparent",
-          opacity: backdropOpacity,
-        }}
+        style={
+          multiLine
+            ? { fontSize: `${fontSize}rem`, opacity: backdropOpacity }
+            : {
+                fontSize: `${fontSize}rem`,
+                background: SWEEP_GRADIENT,
+                backgroundSize: "200% 100%",
+                backgroundPosition: bgPos,
+                WebkitBackgroundClip: "text",
+                backgroundClip: "text",
+                color: "transparent",
+                opacity: backdropOpacity,
+              }
+        }
       >
-        {displayText}
+        {multiLine && progresses
+          ? lines.map((line, i) => (
+              <span
+                key={i}
+                className="block"
+                style={{
+                  background: SWEEP_GRADIENT,
+                  backgroundSize: "200% 100%",
+                  backgroundPosition: `${100 - progresses[i] * 100}% 0`,
+                  WebkitBackgroundClip: "text",
+                  backgroundClip: "text",
+                  color: "transparent",
+                }}
+              >
+                {line}
+              </span>
+            ))
+          : displayText}
       </p>
     </div>
   );

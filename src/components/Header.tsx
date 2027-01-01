@@ -24,11 +24,11 @@ export function useShrunk() {
  * (300ms) and one ease (--ease-premium), so the bar changes as a single
  * gesture instead of the old instant swaps with only the background
  * fading behind them. The logo lockup crossfades + scales between the
- * neon sign (expanded) and the compact icon+text row (shrunk) while its
+ * neon sign large (expanded) and the same sign small (shrunk) while its
  * height collapses via the grid-rows technique; the alias/subtitle block
  * folds the same way with opacity + translate. Both lockup layers stay
- * mounted — the single <h1> lives in the sign layer and its img alt
- * carries the site name in both states (the compact text is a visual
+ * mounted — the single <h1> lives in the expanded layer and its img alt
+ * carries the site name in both states (the shrunk sign is a visual
  * echo, aria-hidden). prefers-reduced-motion collapses all of this to
  * an instant switch via the global block in index.css.
  */
@@ -103,9 +103,12 @@ export default function Header({ shrunk }: { shrunk: boolean }) {
             </span>
           </span>
 
-          {/* Shrunk lockup: icon + compact text (the sign image is
-              illegible at 24px). Visual echo only — the h1 above still
-              provides the accessible name. */}
+          {/* Shrunk lockup: the SAME neon sign, small. The previous
+              icon + bold-text row was the pre-sign design, so on a real
+              device the shrunk header read as "the old header" (kako,
+              2027-01-01). At this size the sign works as a brand mark
+              rather than body text; the h1 above still provides the
+              accessible name. */}
           <span
             className={`col-start-1 row-start-1 grid transition-all duration-300 ease-premium ${
               shrunk
@@ -113,19 +116,15 @@ export default function Header({ shrunk }: { shrunk: boolean }) {
                 : "grid-rows-[0fr] opacity-0 scale-95"
             }`}
           >
-            <span className="flex min-h-0 items-center justify-center gap-2 overflow-hidden">
+            <span className="flex min-h-0 items-center justify-center overflow-hidden">
               <img
-                src="/icon-192.png"
+                src="/logo-neon.webp"
                 alt=""
-                className="shrink-0 rounded-lg opacity-80 w-6 h-6"
+                width={720}
+                height={410}
+                className="h-11 w-auto max-w-full"
                 aria-hidden="true"
               />
-              <span
-                aria-hidden="true"
-                className="min-w-0 font-bold neon-text tracking-wider leading-tight text-sm whitespace-nowrap"
-              >
-                Ear in the Sky Diamond
-              </span>
             </span>
           </span>
         </span>

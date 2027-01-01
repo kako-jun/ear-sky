@@ -120,22 +120,23 @@ Issue #17 の実験（2026-12-30）で、YouTube 以外のタイミング合わ�
 
 > 旧方式（〜session94）は「穴あきオーバーレイ + window.blur + activeElement 検出 + 1.2s補正 + nicoKey 再マウント」で、postMessage が効かないとの誤結論に基づいていた。真因は URL の jsapi ハンドシェイク欠落。詳細は git 履歴を参照。
 
-## Header (position: fixed)
+## Header (position: fixed + ghost spacer)
 
-The header uses `position: fixed` (not sticky) with a spacer div measured once on mount.
+The header uses `position: fixed`, and its space in flow is reserved by a **ghost spacer**: an invisible, `inert` copy of the expanded header chrome (Header + tab nav, `shrunk={false}`) rendered right after the fixed one. The ghost has the same layout in every locale/font/image state, so the reserved height equals the expanded header's height **by construction**.
 
-`position: sticky` was tried and failed: height changes (shrink ↔ expand) cause scroll-position feedback loops. The sticky element's reserved flow space changes → document height changes → browser scroll anchoring adjusts scrollY → crosses threshold → re-toggles → oscillation (3+ times per scroll).
+History: the spacer used to be a div whose height was set by JS measuring the header. That failed in the field (2027-01-01): a measurement taken mid-transition (shrunk→expanded) froze the spacer at ~100px while the expanded header is ~258px, so the fixed header overlapped content and ate its taps; on scroll-restored loads the measurement could also never run (spacer 0). `position: sticky` is not an option either — it was tried and failed: height changes (shrink ↔ expand) cause scroll-position feedback loops (reserved flow space changes → document height changes → scroll anchoring adjusts scrollY → crosses threshold → re-toggles → oscillation).
 
 - `useShrunk()` hook: shrink at scrollY > 80px, expand at scrollY < 40px (hysteresis)
-- Expanded content (subtitle, alias, decorative line) uses `max-h-0 overflow-hidden` (not conditional rendering) to avoid DOM churn
-- `transition-colors duration-300` on the wrapper for background/blur/shadow fade
+- Shrink/expand motion: all parts share one 300ms `--ease-premium` gesture (grid-rows collapse + opacity/translate/scale); both logo lockups stay mounted, and the shrunk lockup is the same neon sign, small — not the pre-sign icon+text row
+- Background/blur/shadow for the shrunk state fade via the `focus-dim-chrome` transition list on the wrapper
 
 ## Subtitle System
 
 - **Multiple cues per post**: stored in `cues` table (migration 0004)
 - **Type**: `SubtitleCue { text, originalText?, showAt, duration }`
-- **Rendering**: `useLayoutEffect` (not useEffect) measures text width and auto-scales font size (base 1.875rem → floor 1.25rem, wraps beyond). The early return `if (!hasCues) return null` is placed AFTER the hook to prevent React Error #310
-- **Karaoke sweep**: `background-clip: text` with `background-position` driven by `currentTime`. 2% gradient band at the sweep edge for smooth transition
+- **Rendering**: `useLayoutEffect` (not useEffect) measures text width (canvas, in the element's own font) and auto-scales font size (base 1.875rem → floor 1.25rem, wraps beyond). The early return `if (!hasCues) return null` is placed AFTER the hooks to prevent React Error #310
+- **Line breaking**: when a cue wraps, `src/lib/subtitleLines.ts` (`breakLines`) computes an optimal split — balanced lines, no 1-character orphan line, basic kinsoku, phrase boundaries (spaces, 、。) preferred. The same split drives layout and sweep, so they can never disagree
+- **Karaoke sweep**: `background-clip: text` with `background-position` driven by `currentTime`. 2% gradient band at the sweep edge for smooth transition. Single-line cues sweep the whole block as before; multi-line cues give each line its own gradient and progress sequentially by character share (`lineProgresses`) — line 2 does not start until line 1 is complete
 - **Backdrop**: 1.5s fade-in before first cue (opacity ramp on background + blur)
 
 ## Spoiler/Reveal
