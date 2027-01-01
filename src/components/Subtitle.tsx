@@ -1,4 +1,4 @@
-import { useRef, useLayoutEffect, useState } from "react";
+import { useRef, useLayoutEffect, useEffect, useState } from "react";
 import { SubtitleCue } from "@/types";
 import { breakLines, lineProgresses, charCount, type MeasureFn } from "@/lib/subtitleLines";
 
@@ -53,6 +53,9 @@ export default function Subtitle({ cues, currentTime }: Props) {
     lines: [],
   });
   const [boxWidth, setBoxWidth] = useState(0);
+  // Bumped when webfonts finish loading: canvas measurements taken
+  // against a fallback font would otherwise never be redone.
+  const [layoutEpoch, setLayoutEpoch] = useState(0);
   const lastLayoutRef = useRef("");
 
   const hasCues = cues.length > 0;
@@ -76,6 +79,18 @@ export default function Subtitle({ cues, currentTime }: Props) {
 
   const displayText = activeCue?.text ?? (hasCues ? cues[0].text : "");
 
+  useEffect(() => {
+    let live = true;
+    document.fonts?.ready.then(() => {
+      if (!live) return;
+      lastLayoutRef.current = "";
+      setLayoutEpoch((e) => e + 1);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
   // Track the <p> width so the line split is recomputed on resize.
   useLayoutEffect(() => {
     if (!pEl) return;
@@ -91,7 +106,7 @@ export default function Subtitle({ cues, currentTime }: Props) {
   // of the unsplit text).
   useLayoutEffect(() => {
     if (!pEl || !displayText) return;
-    const layoutKey = `${displayText}|${boxWidth}`;
+    const layoutKey = `${displayText}|${boxWidth}|${layoutEpoch}`;
     if (layoutKey === lastLayoutRef.current) return;
 
     const ctx = getMeasureCtx();
@@ -120,7 +135,7 @@ export default function Subtitle({ cues, currentTime }: Props) {
       size = Math.max(FLOOR_REM, BASE_REM * (containerW / longestParagraph));
     }
     setLayout({ text: displayText, fontSize: size, lines: breakLines(displayText, containerW, measureAt(size)) });
-  }, [pEl, displayText, boxWidth]);
+  }, [pEl, displayText, boxWidth, layoutEpoch]);
 
   if (!hasCues) return null;
 

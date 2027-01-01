@@ -39,8 +39,10 @@ function isSpace(ch: string): boolean {
 /**
  * Break `text` into lines of at most `maxWidth` (measured by `measure`),
  * choosing the most balanced split. Returns [text] when it fits on one
- * line. Explicit "\n" in the text is always a break. A single "word"
- * longer than maxWidth overflows on its own line rather than looping.
+ * line. Explicit "\n" in the text forces a break (blank lines are
+ * collapsed, as HTML rendering would collapse them anyway). A single
+ * character wider than maxWidth overflows on its own line rather than
+ * looping.
  */
 export function breakLines(text: string, maxWidth: number, measure: MeasureFn): string[] {
   if (!text) return [text];
@@ -59,9 +61,32 @@ function breakParagraph(text: string, maxWidth: number, measure: MeasureFn): str
   const chars = Array.from(text);
   const n = chars.length;
 
-  // Prefix substrings are measured directly (subtitle texts are short,
-  // and substring measurement stays exact for kerning/ligatures).
-  const width = (from: number, to: number) => measure(chars.slice(from, to).join(""));
+  // Widths come from per-character prefix sums: one measure per
+  // character, O(1) per candidate line. (Measuring every candidate
+  // substring instead would be ~O(n²) canvas calls re-run on every
+  // resize.) Per-character sums are exact for kana/kanji; for latin
+  // kerning the small SAFETY margin absorbs the difference.
+  const SAFETY = 0.98;
+  const limit = maxWidth * SAFETY;
+  const prefix = new Array<number>(n + 1).fill(0);
+  for (let i = 0; i < n; i++) prefix[i + 1] = prefix[i] + measure(chars[i]);
+  const width = (from: number, to: number) => prefix[to] - prefix[from];
+
+  // The line that is actually RENDERED for a segment [i, j): trailing
+  // spaces are trimmed, and the next line starts at the first
+  // non-space character. Penalties/bonuses are judged on that rendered
+  // line, not the raw segment — otherwise a segment like "あ " would
+  // slip a 1-character line past the orphan check.
+  const renderedEnd = (i: number, j: number) => {
+    let e = j;
+    while (e > i && isSpace(chars[e - 1])) e--;
+    return e;
+  };
+  const nextStart = (j: number) => {
+    let s = j;
+    while (s < n && isSpace(chars[s])) s++;
+    return s;
+  };
 
   // dp[i] = minimal cost of breaking chars[i..n]; next[i] = end of the
   // first line of that optimal breaking.
@@ -77,19 +102,22 @@ function breakParagraph(text: string, maxWidth: number, measure: MeasureFn): str
       continue;
     }
     for (let j = i + 1; j <= n; j++) {
-      const last = chars[j - 1];
       const w = width(i, j);
-      if (w > maxWidth && j > i + 1) break; // only a lone char may overflow
+      if (w > limit && j > i + 1) break; // only a lone char may overflow
       if (dp[j] === Infinity) continue;
 
-      const slack = Math.max(0, maxWidth - w) / maxWidth;
+      const e = renderedEnd(i, j);
+      if (e === i) continue; // segment is only spaces — not a line
+      const last = chars[e - 1];
+
+      const slack = Math.max(0, limit - w) / limit;
       let cost = LINE_COST + slack * slack * 1000 + dp[j];
-      const lineLen = j - i;
-      if (lineLen === 1 && n > 1) cost += ONE_CHAR_LINE_PENALTY;
+      if (e - i === 1 && n > 1) cost += ONE_CHAR_LINE_PENALTY;
       if (j < n) {
-        if (NO_START.has(chars[j])) cost += KINSOKU_PENALTY;
+        const ns = nextStart(j);
+        if (ns < n && NO_START.has(chars[ns])) cost += KINSOKU_PENALTY;
         if (NO_END.has(last)) cost += KINSOKU_PENALTY;
-        if (PHRASE_END.has(last) || isSpace(last)) cost -= PHRASE_BONUS;
+        if (PHRASE_END.has(last) || isSpace(chars[j - 1])) cost -= PHRASE_BONUS;
       }
       if (cost < dp[i]) {
         dp[i] = cost;
@@ -117,9 +145,10 @@ function breakParagraph(text: string, maxWidth: number, measure: MeasureFn): str
  * of the exact lines being displayed, so layout and sweep always agree.
  */
 export function lineProgresses(progress: number, lineLengths: number[]): number[] {
+  const p = Number.isFinite(progress) ? Math.min(1, Math.max(0, progress)) : 0;
   const total = lineLengths.reduce((a, b) => a + b, 0);
-  if (total <= 0) return lineLengths.map(() => (progress >= 1 ? 1 : 0));
-  let consumed = Math.min(1, Math.max(0, progress)) * total;
+  if (total <= 0) return lineLengths.map(() => p);
+  let consumed = p * total;
   return lineLengths.map((len) => {
     if (len <= 0) return consumed > 0 ? 1 : 0;
     const p = Math.min(1, Math.max(0, consumed / len));

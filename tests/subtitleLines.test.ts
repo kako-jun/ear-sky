@@ -52,6 +52,41 @@ describe("breakLines", () => {
     expect(lines.join("")).toBe(text);
   });
 
+  it("never ends a line with an opening bracket (kinsoku NO_END)", () => {
+    // The slack-greedy fill would end line 1 with 「; that break is banned.
+    const text = "ああああああああ「ああああああ";
+    const lines = breakLines(text, MAX, measure);
+    expect(lines.length).toBeGreaterThanOrEqual(2);
+    for (const line of lines) {
+      expect(line.endsWith("「")).toBe(false);
+      expect(charCount(line)).toBeGreaterThan(1);
+    }
+    expect(lines.join("")).toBe(text);
+  });
+
+  it("judges the orphan rule on the rendered line, not the raw segment (spaced text)", () => {
+    // A segment "あ " trims to a 1-char rendered line; the DP must not
+    // let a trailing space smuggle an orphan past the check.
+    const text = "あああああああ あああああああああ";
+    const lines = breakLines(text, MAX, measure);
+    expect(lines.length).toBeGreaterThanOrEqual(2);
+    for (const line of lines) {
+      expect(charCount(line)).toBeGreaterThan(1);
+      expect(measure(line)).toBeLessThanOrEqual(MAX);
+      expect(line).not.toMatch(/\s$/u);
+    }
+    expect(lines.join("")).toBe(text.replace(/\s/gu, ""));
+  });
+
+  it("does not start a line with 、 even when a space precedes it", () => {
+    const text = "ああああああああ 、あああああああ";
+    const lines = breakLines(text, MAX, measure);
+    for (const line of lines) {
+      expect(line.startsWith("、")).toBe(false);
+      expect(charCount(line)).toBeGreaterThan(1);
+    }
+  });
+
   it("respects explicit newlines and keeps every line within maxWidth", () => {
     const text = "あいうえおかきくけこさしすせそ\nたちつてと";
     const lines = breakLines(text, MAX, measure);
@@ -102,5 +137,12 @@ describe("lineProgresses", () => {
   it("clamps out-of-range progress", () => {
     expect(lineProgresses(-0.5, [10, 10])).toEqual([0, 0]);
     expect(lineProgresses(1.5, [10, 10])).toEqual([1, 1]);
+    expect(lineProgresses(Number.NaN, [10, 10])).toEqual([0, 0]);
+  });
+
+  it("handles zero-length lines without stalling the sequence", () => {
+    expect(lineProgresses(0.5, [10, 0, 10])).toEqual([1, 0, 0]);
+    expect(lineProgresses(0.6, [10, 0, 10])).toEqual([1, 1, 0.2]);
+    expect(lineProgresses(0.5, [0, 0])).toEqual([0.5, 0.5]);
   });
 });
