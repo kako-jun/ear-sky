@@ -1,5 +1,10 @@
 # Ear in the Sky Diamond
 
+<p>
+  <a href="https://nostalgic.llll-ll.com"><img src="https://api.nostalgic.llll-ll.com/visit?action=increment&id=github-f0c013bd&format=image&theme=github" alt="Visitors" align="middle"></a>
+  <a href="https://nostalgic.llll-ll.com/yokoso"><img src="https://api.nostalgic.llll-ll.com/yokoso?action=get&id=github-f0c013bd&format=image" alt="Welcome" align="middle"></a>
+</p>
+
 Does that song sound different to you?
 
 A site to post, play, and share "misheard lyrics" from any language to any language.
