@@ -44,13 +44,37 @@ type LangFilter = "to" | "from" | "all";
 function AppInner() {
   const t = useI18n();
   const { locale } = useI18nState();
-  const shrunk = useShrunk();
+  const { shrunk, requestShrink } = useShrunk();
   const focusActive = useFocusActive();
   // The fixed header's space is reserved by a "ghost" copy of the
   // expanded chrome in flow (see the render below), not by measuring
   // (#24). The old JS-measured spacer could capture a mid-transition
   // height — or stay 0 on scroll-restored loads — and leave the
   // expanded header overlapping content and eating its taps.
+  //
+  // One height IS still measured — but never for layout: an invisible
+  // shrunk copy of the chrome (rendered next to the ghost) is observed
+  // and its height published as the --header-h-shrunk CSS variable.
+  // Scroll targets (.scroll-anchor in index.css) use it as their
+  // scroll-margin, so a jump always lands clear of the header by the
+  // header's REAL shrunk height in the current locale/fonts — the old
+  // hard-coded scroll-mt-24 (96px) was less than the actual 120px
+  // shrunk header, so the "new posts" heading landed up to 70px
+  // underneath it (#24, 2027-01-02).
+  const shrunkMeasureRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = shrunkMeasureRef.current;
+    if (!el) return;
+    const apply = () =>
+      document.documentElement.style.setProperty(
+        "--header-h-shrunk",
+        `${el.offsetHeight}px`,
+      );
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const [tab, setTab] = useState<Tab>("feed");
   const [feedPosts, setFeedPosts] = useState<Post[]>([]);
   const [feedTotal, setFeedTotal] = useState(0);
@@ -179,12 +203,14 @@ function AppInner() {
         setTimeout(async () => {
           const el = document.getElementById(`post-${targetId}`);
           if (el) {
+            requestShrink();
             el.scrollIntoView({ behavior: "smooth" });
           } else {
             const post = await fetchPost(targetId);
             if (post) {
               setFeedPosts((prev) => [post, ...prev]);
               setTimeout(() => {
+                requestShrink();
                 document.getElementById(`post-${targetId}`)?.scrollIntoView({ behavior: "smooth" });
               }, 100);
             }
@@ -205,6 +231,7 @@ function AppInner() {
         await loadFeed();
         setHighlightId(id);
         setTimeout(() => {
+          requestShrink();
           document.getElementById(`post-${id}`)?.scrollIntoView({ behavior: "smooth" });
         }, 200);
       } catch (e) {
@@ -212,7 +239,7 @@ function AppInner() {
         showToast(msg, "error");
       }
     },
-    [loadFeed, showToast, t]
+    [loadFeed, showToast, t, requestShrink]
   );
 
   const handleShare = useCallback((postId: string) => {
@@ -227,9 +254,15 @@ function AppInner() {
     }
   }, [showToast, t]);
 
+  // Jump to the "new posts" heading: start the header fold at tap
+  // time (requestShrink) so it finishes while the smooth scroll is
+  // still travelling, and land clear of the shrunk header via the
+  // target's .scroll-anchor margin (the real shrunk height, measured
+  // from the clone below — not a hard-coded offset).
   const scrollToNewPosts = useCallback(() => {
+    requestShrink();
     document.getElementById("new-posts")?.scrollIntoView({ behavior: "smooth" });
-  }, []);
+  }, [requestShrink]);
 
   const tabNav = (
     <nav aria-label="Main navigation">
@@ -279,6 +312,22 @@ function AppInner() {
       <div aria-hidden="true" inert className="invisible pointer-events-none select-none">
         <Header shrunk={false} />
         {tabNav}
+
+        {/* Shrunk-chrome measurement clone: same chrome as the ghost
+            but in the shrunk state, absolutely positioned inside the
+            ghost (no flow effect, and nested so the .bar-bg > *
+            positioning rule for direct children doesn't reach it).
+            AppInner observes it and publishes its height as
+            --header-h-shrunk, the source of truth for scroll-target
+            margins (.scroll-anchor). Because it is the real chrome,
+            the value is correct in every locale/font/image state. */}
+        <div
+          ref={shrunkMeasureRef}
+          className="invisible pointer-events-none select-none absolute inset-x-0 top-0"
+        >
+          <Header shrunk={true} />
+          {tabNav}
+        </div>
       </div>
 
       {toast && (
@@ -307,7 +356,7 @@ function AppInner() {
               <WaveformDivider className="mx-auto block w-full max-w-xs h-3" />
             </div>
 
-            <div id="new-posts" className="text-center space-y-1 scroll-mt-24">
+            <div id="new-posts" className="text-center space-y-1 scroll-anchor">
               <h2 className="text-lg font-bold neon-text-blue flex items-center justify-center gap-2">
                 <Music2 size={18} aria-hidden="true" />
                 {t.feed.newPosts}
@@ -325,9 +374,9 @@ function AppInner() {
               <EmptyState onPost={() => setTab("post")} />
             ) : (
               <>
-                <Paginator page={feedPage} total={feedTotal} onPage={(p) => { loadFeed(p); document.getElementById("new-posts")?.scrollIntoView({ behavior: "smooth" }); }} />
+                <Paginator page={feedPage} total={feedTotal} onPage={(p) => { loadFeed(p); scrollToNewPosts(); }} />
                 {feedPosts.map((post) => (
-                  <div key={post.id} id={`post-${post.id}`}>
+                  <div key={post.id} id={`post-${post.id}`} className="scroll-anchor">
                     <PostCard
                       post={post}
                       showPlayer={highlightId === post.id}
@@ -336,7 +385,7 @@ function AppInner() {
                     />
                   </div>
                 ))}
-                <Paginator page={feedPage} total={feedTotal} onPage={(p) => { loadFeed(p); document.getElementById("new-posts")?.scrollIntoView({ behavior: "smooth" }); }} />
+                <Paginator page={feedPage} total={feedTotal} onPage={(p) => { loadFeed(p); scrollToNewPosts(); }} />
               </>
             )}
           </>

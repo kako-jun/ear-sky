@@ -1,22 +1,68 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useI18n, useI18nState } from "@/i18n";
 import { Globe } from "lucide-react";
 import WaveformDivider from "@/components/motifs/WaveformDivider";
 
-const SHRINK_AT = 80;
-const EXPAND_AT = 40;
+// The fold must START after only a little scroll: with the old 80px
+// threshold the "jump to new posts" smooth scroll was already well
+// underway — its target sliding under the still-expanded header —
+// before the fold even began (kako, 2027-01-02: 「スクロール量が十分で
+// 重なってるのにまだ折りたたみ開始してない」). 32px is crossed within
+// the first frames of any deliberate scroll, and the 32/12 gap keeps
+// enough hysteresis to avoid flapping at the boundary.
+const SHRINK_AT = 32;
+const EXPAND_AT = 12;
+// How long a requestShrink() call suppresses a scroll-driven expand.
+// A programmatic smooth scroll needs a few frames before scrollY
+// crosses SHRINK_AT; without this guard the scroll event fired at the
+// still-at-top position would instantly undo the requested fold.
+const FORCE_SHRINK_MS = 600;
 
 export function useShrunk() {
   const [shrunk, setShrunk] = useState(false);
-  useEffect(() => {
-    const onScroll = () =>
-      setShrunk((prev) =>
-        prev ? window.scrollY > EXPAND_AT : window.scrollY > SHRINK_AT,
-      );
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+  const forcedAtRef = useRef(0);
+  const forceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Start the fold NOW, at the caller's tap, instead of waiting for
+  // the scroll it is about to trigger to cross the threshold and work
+  // its way through a React re-render. Used by the "jump to new posts"
+  // actions so the 300ms fold runs concurrently with the smooth
+  // scroll and is done before the target arrives.
+  const requestShrink = useCallback(() => {
+    forcedAtRef.current = Date.now();
+    setShrunk(true);
+    // The scroll handler's guard (below) is only re-evaluated when a
+    // scroll event fires. If the requested scroll never materialises
+    // (target already in place, page too short to scroll) no event
+    // ever comes — so re-check on a timer and hand the state back to
+    // the scroll position when the guard window lapses.
+    if (forceTimerRef.current) clearTimeout(forceTimerRef.current);
+    forceTimerRef.current = setTimeout(() => {
+      if (window.scrollY <= EXPAND_AT) setShrunk(false);
+    }, FORCE_SHRINK_MS);
   }, []);
-  return shrunk;
+
+  useEffect(() => {
+    // Evaluate once on mount too: a scroll-restored load should start
+    // in the state its scroll position dictates, not wait for the
+    // first scroll event.
+    setShrunk(window.scrollY > SHRINK_AT);
+    const onScroll = () =>
+      setShrunk((prev) => {
+        if (!prev) return window.scrollY > SHRINK_AT;
+        if (window.scrollY > EXPAND_AT) return true;
+        // At/near the top: expand again — unless a requestShrink()
+        // just fired and its smooth scroll hasn't carried the page
+        // past the threshold yet.
+        return Date.now() - forcedAtRef.current < FORCE_SHRINK_MS;
+      });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (forceTimerRef.current) clearTimeout(forceTimerRef.current);
+    };
+  }, []);
+  return { shrunk, requestShrink };
 }
 
 /**

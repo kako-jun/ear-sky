@@ -84,7 +84,15 @@ body {
       rgba(37,30,46,0.72) 100%);
 }
 
-.bar-bg > *:not(.bar-bg-image):not(.fixed-header) {
+/* Direct children join the content layer (above the fixed background
+   image) — EXCEPT elements that carry Tailwind's `fixed` utility
+   (Toast, PwaInstallPrompt): this blanket rule used to out-specify
+   `.fixed` and silently demote them to in-flow `position: relative`.
+   The Toast then occupied 46px of flow between the ghost and <main>
+   and, when it auto-dismissed ~3s later, everything below jumped up
+   46px — landing a just-jumped-to heading underneath the header even
+   with a correct scroll-margin (#24, 2027-01-02). */
+.bar-bg > *:not(.bar-bg-image):not(.fixed-header):not(.fixed) {
   position: relative;
   z-index: 1;
 }
@@ -92,6 +100,18 @@ body {
 .bar-bg > .fixed-header {
   position: fixed;
   z-index: 40;
+}
+
+/* Scroll targets (the "new posts" heading, post anchors): land clear
+   of the fixed header by its REAL shrunk height, measured from the
+   shrunk-chrome clone and published as --header-h-shrunk (App.tsx),
+   plus a small gap. The previous hard-coded scroll-mt-24 (96px) was
+   less than the actual shrunk header (120px), so jumped-to headings
+   settled underneath the header (#24, 2027-01-02). The fallback is
+   the shrunk height measured on the current build, used only until
+   the clone's first measurement lands (on mount). */
+.scroll-anchor {
+  scroll-margin-top: calc(var(--header-h-shrunk, 120px) + 12px);
 }
 
 /* セレクトボックスのoption背景（ダーク） */
