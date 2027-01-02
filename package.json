@@ -13,7 +13,8 @@
     "check:editor-ui": "node scripts/check-editor-ui.mjs",
     "check:postcard-dom": "node scripts/check-postcard-dom.mjs",
     "test:api": "vitest run tests/api-validation.test.ts",
-    "test:unit": "vitest run tests/*.test.ts"
+    "test:unit": "vitest run tests/*.test.ts",
+    "check:header-jump": "node scripts/check-header-jump.mjs"
   },
   "dependencies": {
     "hono": "^4.13.28",
