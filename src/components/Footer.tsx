@@ -8,8 +8,10 @@ export default function Footer() {
   // Playback focus (#24): the footer chrome recedes while a post plays.
   const focusActive = useFocusActive();
 
+  // No padding below the bottom row (kako, 2027-01-02): the page ends at
+  // the counter/version line, so the footer gets top padding only.
   return (
-    <footer className={`text-center text-xs text-white/30 py-12 px-4 space-y-4 focus-dim${focusActive ? " is-dimmed" : ""}`}>
+    <footer className={`text-center text-xs text-white/30 pt-12 px-4 space-y-4 focus-dim${focusActive ? " is-dimmed" : ""}`}>
       {/* Waveform divider (sound motif, Issue #24) — quiet/static */}
       <WaveformDivider className="mx-auto block w-full max-w-xs h-3 mb-6" />
 
