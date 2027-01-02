@@ -15,7 +15,7 @@ import { chromium } from "@playwright/test";
 //      heading (the Toast used to be demoted to in-flow by the
 //      .bar-bg > * rule and pushed content by its 46px height).
 
-const port = 4173;
+const port = 4176; // distinct from the other checks (4173/4174/4175)
 const baseUrl = `http://127.0.0.1:${port}/`;
 
 function wait(ms) {
@@ -65,11 +65,28 @@ try {
   if (expanded.headerH < 200) {
     failures.push(`expected expanded header > 200px at top, got ${expanded.headerH}px`);
   }
+  if (!expanded.varShrunk || !Number.isFinite(parseFloat(expanded.varShrunk))) {
+    failures.push(`--header-h-shrunk was not published by the measurement clone (got "${expanded.varShrunk}")`);
+  }
+  if (expanded.toastPresent) {
+    const toastPos = await page.evaluate(() =>
+      getComputedStyle(document.querySelector('[role="alert"]')).position,
+    );
+    if (toastPos !== "fixed") {
+      failures.push(`toast computed position is "${toastPos}", expected "fixed" (the .bar-bg > * rule must not demote .fixed elements)`);
+    }
+  } else {
+    console.log("check-header-jump: note — no toast present at snapshot; toast position/shift assertions run in observe-only mode");
+  }
 
   // Record header height every frame from the moment of the click.
-  await page.evaluate(() => {
+  // The fold baseline is the expanded height measured BEFORE the
+  // click (above), not the first recorded frame — a frame could
+  // already land after React has begun the fold.
+  await page.evaluate((expandedH) => {
     window.__jumpRec = [];
     window.__jumpT0 = performance.now();
+    window.__jumpExpandedH = expandedH;
     const header = document.querySelector(".fixed-header");
     const step = () => {
       window.__jumpRec.push({
@@ -79,10 +96,18 @@ try {
       if (performance.now() - window.__jumpT0 < 3000) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
+  }, expanded.headerH);
+  // The jump button lives in the first row inside <main> on the feed
+  // tab (the "flex justify-end" row above PickupCorner).
+  const jumpClicked = await page.evaluate(() => {
+    const btn = document.querySelector("main > div:first-child button") ?? document.querySelector("main button");
+    if (!btn) return false;
+    btn.click();
+    return true;
   });
-  // The jump button is the first button rendered inside <main> on the
-  // feed tab (above PickupCorner).
-  await page.evaluate(() => document.querySelector("main button")?.click());
+  if (!jumpClicked) {
+    failures.push("jump button not found in <main>");
+  }
 
   // Wait for the smooth scroll to settle (scrollY stable for 600ms).
   let lastY = -1;
@@ -105,7 +130,7 @@ try {
     const hr = header.getBoundingClientRect();
     const tr = target.getBoundingClientRect();
     const rec = window.__jumpRec;
-    const expandedH = rec[0]?.hh ?? 0;
+    const expandedH = window.__jumpExpandedH ?? 0;
     const foldStart = rec.find((r) => r.hh < expandedH - 2);
     return {
       headerH: Math.round(hr.height),

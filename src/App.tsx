@@ -203,12 +203,14 @@ function AppInner() {
         setTimeout(async () => {
           const el = document.getElementById(`post-${targetId}`);
           if (el) {
+            requestShrink();
             el.scrollIntoView({ behavior: "smooth" });
           } else {
             const post = await fetchPost(targetId);
             if (post) {
               setFeedPosts((prev) => [post, ...prev]);
               setTimeout(() => {
+                requestShrink();
                 document.getElementById(`post-${targetId}`)?.scrollIntoView({ behavior: "smooth" });
               }, 100);
             }
@@ -229,6 +231,7 @@ function AppInner() {
         await loadFeed();
         setHighlightId(id);
         setTimeout(() => {
+          requestShrink();
           document.getElementById(`post-${id}`)?.scrollIntoView({ behavior: "smooth" });
         }, 200);
       } catch (e) {
@@ -236,7 +239,7 @@ function AppInner() {
         showToast(msg, "error");
       }
     },
-    [loadFeed, showToast, t]
+    [loadFeed, showToast, t, requestShrink]
   );
 
   const handleShare = useCallback((postId: string) => {

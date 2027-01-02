@@ -21,6 +21,7 @@ const FORCE_SHRINK_MS = 600;
 export function useShrunk() {
   const [shrunk, setShrunk] = useState(false);
   const forcedAtRef = useRef(0);
+  const forceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Start the fold NOW, at the caller's tap, instead of waiting for
   // the scroll it is about to trigger to cross the threshold and work
@@ -30,9 +31,22 @@ export function useShrunk() {
   const requestShrink = useCallback(() => {
     forcedAtRef.current = Date.now();
     setShrunk(true);
+    // The scroll handler's guard (below) is only re-evaluated when a
+    // scroll event fires. If the requested scroll never materialises
+    // (target already in place, page too short to scroll) no event
+    // ever comes — so re-check on a timer and hand the state back to
+    // the scroll position when the guard window lapses.
+    if (forceTimerRef.current) clearTimeout(forceTimerRef.current);
+    forceTimerRef.current = setTimeout(() => {
+      if (window.scrollY <= EXPAND_AT) setShrunk(false);
+    }, FORCE_SHRINK_MS);
   }, []);
 
   useEffect(() => {
+    // Evaluate once on mount too: a scroll-restored load should start
+    // in the state its scroll position dictates, not wait for the
+    // first scroll event.
+    setShrunk(window.scrollY > SHRINK_AT);
     const onScroll = () =>
       setShrunk((prev) => {
         if (!prev) return window.scrollY > SHRINK_AT;
@@ -43,7 +57,10 @@ export function useShrunk() {
         return Date.now() - forcedAtRef.current < FORCE_SHRINK_MS;
       });
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (forceTimerRef.current) clearTimeout(forceTimerRef.current);
+    };
   }, []);
   return { shrunk, requestShrink };
 }
