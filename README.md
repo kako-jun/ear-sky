@@ -1,6 +1,6 @@
 # Ear in the Sky Diamond
 
-[![CI](https://github.com/kako-jun/ear-sky/actions/workflows/ci.yml/badge.svg)](https://github.com/kako-jun/ear-sky/actions/workflows/ci.yml)
+[![CI](https://github.com/kako-jun/ear-sky/actions/workflows/ci.yml/badge.svg)](https://github.com/kako-jun/ear-sky/actions/workflows/ci.yml) [![License: All rights reserved](https://img.shields.io/badge/License-All%20rights%20reserved-lightgrey.svg)](LICENSE)
 
 <p>
   <a href="https://nostalgic.llll-ll.com"><img src="https://api.nostalgic.llll-ll.com/visit?action=increment&id=github-f0c013bd&format=image&theme=github" alt="Visitors" align="middle"></a>
